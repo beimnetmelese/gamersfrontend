@@ -2,10 +2,9 @@ import { useState, useEffect } from 'react';
 import type { Role, Game, Wallet, User } from './types';
 import { fetchGames, fetchWallet, resolveGameAPI, createGameAPI, updateGameAPI, deductWalletBalance, logoutUserAPI, fetchUserProfileAPI, telegramAuthAPI, API_BASE_URL } from './services/api';
 import { initTelegramSDK, getTelegramAuthPayload, type TelegramAuthPayload } from './services/telegramService';
-import { Trophy, AlertTriangle } from 'lucide-react';
+import { Trophy, AlertTriangle, Home, Search, Plus, ShieldAlert, WalletCards, User as UserIcon } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { WalletModal } from './components/WalletModal';
-import { AuthModal } from './components/AuthModal';
 import { HomePage } from './pages/HomePage';
 import { ExplorePage } from './pages/ExplorePage';
 import { CategoryPage } from './pages/CategoryPage';
@@ -28,9 +27,7 @@ export function App() {
   const [isInitializing, setIsInitializing] = useState(true);
 
   const [isWalletOpen, setIsWalletOpen] = useState(false);
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [sellerApplicationRequest, setSellerApplicationRequest] = useState(0);
-  const [authModalMsg, setAuthModalMsg] = useState<string | undefined>(undefined);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   // Winner Reveal modal state
@@ -125,11 +122,6 @@ export function App() {
     setTimeout(() => setToastMsg(null), 3500);
   };
 
-  const handleRequireAuth = (msg?: string) => {
-    setAuthModalMsg(msg || 'Please log in or register to perform this action.');
-    setIsAuthModalOpen(true);
-  };
-
   const handleLogout = async () => {
     await logoutUserAPI();
     setCurrentUser(null);
@@ -146,11 +138,6 @@ export function App() {
   };
 
   const handleAddGame = async (newGame: Partial<Game>) => {
-    if (!currentUser) {
-      handleRequireAuth('You must be logged in as a Seller to post games.');
-      return;
-    }
-
     if (newGame.id) {
       const updated = await updateGameAPI(newGame.id, {
         ...newGame,
@@ -163,7 +150,7 @@ export function App() {
         status: 'PENDING_APPROVAL',
         rejectionReason: ''
       }) : g));
-      triggerToast(`Post "${newGame.title || 'Challenge'}" resubmitted for Admin Approval!`);
+      triggerToast(`Post "${newGame.title || 'Challenge'}" updated!`);
       return;
     }
 
@@ -174,7 +161,7 @@ export function App() {
 
     if (backendCreated) {
       setGames(prev => [backendCreated, ...prev]);
-      triggerToast(`Competition Post "${backendCreated.title}" submitted for Admin Approval!`);
+      triggerToast(`Competition Post "${backendCreated.title}" created successfully!`);
     } else {
       triggerToast('Failed to create competition post.');
     }
@@ -266,38 +253,14 @@ export function App() {
         currentUser={currentUser}
         onRoleChange={setCurrentRole}
         walletBalance={wallet.availableBalance ?? wallet.balance}
-        onOpenWallet={() => {
-          if (!currentUser) {
-            handleRequireAuth('Please sign in to access your wallet.');
-          } else {
-            setIsWalletOpen(true);
-          }
-        }}
-        onOpenAuthModal={() => {
-          setAuthModalMsg(undefined);
-          setIsAuthModalOpen(true);
-        }}
+        onOpenWallet={() => setIsWalletOpen(true)}
         onBecomeSeller={() => {
-          setActiveTab('dashboard');
+          setActiveTab('seller');
           setSellerApplicationRequest(previous => previous + 1);
         }}
         onLogout={handleLogout}
         activeTab={activeTab}
         onTabChange={(tab) => {
-          if (tab === 'dashboard' && !currentUser) {
-            handleRequireAuth('Please sign in to access your Account Hub.');
-            return;
-          }
-          if (tab === 'seller' && (!currentUser || (currentRole !== 'SELLER' && currentRole !== 'ADMIN'))) {
-            if (!currentUser) handleRequireAuth('Please sign in to access Seller Hub.');
-            else triggerToast('Seller role required to access Seller Hub.');
-            return;
-          }
-          if (tab === 'admin' && (!currentUser || currentRole !== 'ADMIN')) {
-            if (!currentUser) handleRequireAuth('Admin login required.');
-            else triggerToast('Admin access restricted to Super Admin role.');
-            return;
-          }
           setActiveTab(tab);
           if (tab !== 'detail') setSelectedGame(null);
         }}
@@ -310,13 +273,15 @@ export function App() {
       />
 
       {/* Main Container Body */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 lg:px-8 pb-16">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 lg:px-8 pb-24 md:pb-16">
         
         {activeTab === 'home' && (
           <HomePage
             games={games}
             onSelectGame={handleSelectGame}
             onNavigateExplore={() => setActiveTab('explore')}
+            currentRole={currentRole}
+            onNavigateTab={(tab) => setActiveTab(tab)}
           />
         )}
 
@@ -348,10 +313,7 @@ export function App() {
               setWallet(prev => ({ ...prev, balance: newBal, availableBalance: Math.max(0, newBal - prev.reservedBalance) }));
               return newBal;
             }}
-            onOpenWallet={() => {
-              if (!currentUser) handleRequireAuth('Please sign in to access wallet.');
-              else setIsWalletOpen(true);
-            }}
+            onOpenWallet={() => setIsWalletOpen(true)}
             onUpdateGame={(updated) => {
               setSelectedGame(updated);
               setGames(prev => prev.map(g => g.id === updated.id ? updated : g));
@@ -367,14 +329,14 @@ export function App() {
           />
         )}
 
-        {activeTab === 'seller' && (currentRole === 'SELLER' || currentRole === 'ADMIN') && (
+        {activeTab === 'seller' && (
           <SellerDashboardPage
             games={games}
             onAddGame={handleAddGame}
           />
         )}
 
-        {activeTab === 'admin' && currentRole === 'ADMIN' && (
+        {activeTab === 'admin' && (
           <AdminDashboardPage
             games={games}
             onApproveGame={handleApproveGame}
@@ -385,31 +347,66 @@ export function App() {
 
       </main>
 
+      {/* Mobile Bottom Navigation Bar (Essential for Telegram Mini App) */}
+      <nav className="fixed bottom-0 left-0 right-0 z-50 md:hidden bg-slate-950/95 backdrop-blur-xl border-t border-slate-800 px-3 py-2 flex items-center justify-around text-[10px] font-bold">
+        <button
+          onClick={() => { setActiveTab('home'); setSelectedGame(null); }}
+          className={`flex flex-col items-center gap-1 transition-colors ${activeTab === 'home' ? 'text-cyan-400 font-black' : 'text-slate-400'}`}
+        >
+          <Home className="w-4 h-4" />
+          <span>Home</span>
+        </button>
+        <button
+          onClick={() => { setActiveTab('explore'); setSelectedGame(null); }}
+          className={`flex flex-col items-center gap-1 transition-colors ${activeTab === 'explore' ? 'text-cyan-400 font-black' : 'text-slate-400'}`}
+        >
+          <Search className="w-4 h-4" />
+          <span>Explore</span>
+        </button>
+        {(currentRole === 'ADMIN' || currentRole === 'SELLER') && (
+          <button
+            onClick={() => { setActiveTab('seller'); setSelectedGame(null); }}
+            className={`flex flex-col items-center gap-1 px-3 py-1 rounded-xl transition-all ${
+              activeTab === 'seller'
+                ? 'bg-purple-600 text-white font-black shadow-md shadow-purple-600/30'
+                : 'text-purple-300 bg-purple-950/60 border border-purple-500/40'
+            }`}
+          >
+            <Plus className="w-4 h-4 stroke-[3]" />
+            <span>Post Product</span>
+          </button>
+        )}
+        {currentRole === 'ADMIN' && (
+          <button
+            onClick={() => { setActiveTab('admin'); setSelectedGame(null); }}
+            className={`flex flex-col items-center gap-1 transition-colors ${activeTab === 'admin' ? 'text-purple-400 font-black' : 'text-slate-400'}`}
+          >
+            <ShieldAlert className="w-4 h-4" />
+            <span>Admin</span>
+          </button>
+        )}
+        <button
+          onClick={() => setIsWalletOpen(true)}
+          className="flex flex-col items-center gap-1 text-slate-400 hover:text-cyan-400"
+        >
+          <WalletCards className="w-4 h-4 text-emerald-400" />
+          <span>Wallet</span>
+        </button>
+        <button
+          onClick={() => { setActiveTab('dashboard'); setSelectedGame(null); }}
+          className={`flex flex-col items-center gap-1 transition-colors ${activeTab === 'dashboard' ? 'text-cyan-400 font-black' : 'text-slate-400'}`}
+        >
+          <UserIcon className="w-4 h-4" />
+          <span>Account</span>
+        </button>
+      </nav>
+
       {/* Global Wallet Modal */}
       {isWalletOpen && (
         <WalletModal
           wallet={wallet}
           onClose={() => setIsWalletOpen(false)}
           onRefreshWallet={loadInitialData}
-        />
-      )}
-
-      {/* Auth Modal */}
-      {isAuthModalOpen && (
-        <AuthModal
-          isOpen={isAuthModalOpen}
-          initialMessage={authModalMsg}
-          onClose={() => {
-            setIsAuthModalOpen(false);
-            setAuthModalMsg(undefined);
-          }}
-          onSuccess={(user, role) => {
-            setCurrentUser(user);
-            setCurrentRole(role);
-            setActiveTab('home');
-            loadInitialData();
-            triggerToast(`Welcome back, ${user.username}!`);
-          }}
         />
       )}
 

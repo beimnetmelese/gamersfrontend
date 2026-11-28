@@ -3,9 +3,9 @@ import { CountdownTimer } from '../components/CountdownTimer';
 import { motion } from 'framer-motion';
 import { 
   Trophy, Flame, Clock, Sparkles, Star, TrendingUp, CheckCircle2, 
-  ShieldCheck, Gamepad2
+  ShieldCheck, Gamepad2, Plus, Store, ShieldAlert
 } from 'lucide-react';
-import type { Game, WinnerRecord } from '../types';
+import type { Game, WinnerRecord, Role } from '../types';
 import { GameCard } from '../components/GameCard';
 import { fetchWinnersHistory } from '../services/api';
 
@@ -13,12 +13,16 @@ interface HomePageProps {
   games: Game[];
   onSelectGame: (game: Game) => void;
   onNavigateExplore: () => void;
+  currentRole?: Role;
+  onNavigateTab?: (tab: string) => void;
 }
 
 export const HomePage: React.FC<HomePageProps> = ({
   games,
   onSelectGame,
   onNavigateExplore,
+  currentRole,
+  onNavigateTab,
 }) => {
   const [winners, setWinners] = useState<WinnerRecord[]>([]);
   const [activeCategoryTab, setActiveCategoryTab] = useState<'featured' | 'live' | 'ending' | 'popular' | 'completed'>('featured');
@@ -41,6 +45,39 @@ export const HomePage: React.FC<HomePageProps> = ({
 
   return (
     <div className="space-y-12 py-6 animate-fadeIn">
+
+      {/* Admin Quick Control Banner */}
+      {(currentRole === 'ADMIN' || currentRole === 'SELLER') && (
+        <div className="bg-gradient-to-r from-purple-950/90 via-slate-900 to-cyan-950/90 border border-purple-500/40 p-4 rounded-3xl flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xl shadow-purple-950/40">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-purple-500/20 border border-purple-500/40 flex items-center justify-center text-purple-300">
+              <ShieldAlert className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="text-[11px] font-mono font-bold text-purple-300 uppercase tracking-wider">
+                {currentRole === 'ADMIN' ? '👑 Administrator Control Active' : 'Verified Seller Portal'}
+              </div>
+              <div className="text-sm font-black text-white">Post products, manage competitions, and review inventory</div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <button
+              onClick={() => onNavigateTab && onNavigateTab('seller')}
+              className="flex-1 sm:flex-initial px-4 py-2.5 bg-gradient-to-r from-purple-600 via-indigo-600 to-cyan-600 hover:from-purple-500 hover:to-cyan-500 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-purple-600/30 flex items-center justify-center gap-1.5 transition-all active:scale-95"
+            >
+              <Plus className="w-4 h-4 stroke-[3]" /> + Post Product / Game
+            </button>
+            {currentRole === 'ADMIN' && (
+              <button
+                onClick={() => onNavigateTab && onNavigateTab('admin')}
+                className="flex-1 sm:flex-initial px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-purple-300 font-bold text-xs rounded-xl border border-purple-500/40 shadow-sm flex items-center justify-center gap-1.5 transition-all"
+              >
+                <Store className="w-4 h-4" /> Admin Console
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Hero Section */}
       <section className="relative rounded-3xl overflow-hidden glass-panel border border-cyan-500/30 p-8 lg:p-12 bg-gradient-to-br from-slate-900 via-slate-950 to-cyan-950/40">

@@ -165,7 +165,12 @@ export const telegramAuthAPI = async (payload: {
     const data = await res.json();
     if (res.ok) {
       if (data.token) localStorage.setItem('allin_auth_token', data.token);
-      if (data.user) localStorage.setItem('allin_auth_user', JSON.stringify(data.user));
+      if (data.user) {
+        if (data.is_admin || data.role === 'ADMIN') {
+          data.user.role = 'ADMIN';
+        }
+        localStorage.setItem('allin_auth_user', JSON.stringify(data.user));
+      }
       return { success: true, message: data.message || 'Telegram login successful.', user: data.user, wallet: data.wallet, token: data.token };
     }
     return { success: false, message: data.error || 'Telegram authentication failed.' };

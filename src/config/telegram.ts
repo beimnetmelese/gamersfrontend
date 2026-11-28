@@ -9,6 +9,7 @@ export interface TestTelegramUser {
 export const APP_MODE: 'test' | 'live' = (import.meta.env.VITE_APP_MODE || 'live').toString().toLowerCase() === 'test' ? 'test' : 'live';
 
 export const PRESET_TEST_TELEGRAM_USERS: TestTelegramUser[] = [
+  { id: '7499439240', username: 'admin', first_name: 'Admin', roleLabel: 'ADMIN' },
   { id: '1166925225', username: 'admin_bewnet', first_name: 'Bewnet (Admin)', roleLabel: 'ADMIN' },
   { id: '8805304789', username: 'player_ethiopia', first_name: 'Abebe (Player)', roleLabel: 'PLAYER' },
   { id: '9988776655', username: 'seller_store', first_name: 'Addis Tech (Seller)', roleLabel: 'SELLER' },

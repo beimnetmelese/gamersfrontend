@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import type { Role, User, Notification as NotificationType } from '../types';
-import { Trophy, Wallet, Search, Home, User as UserIcon, Store, ShieldAlert, Bell, LogIn, LogOut, ChevronDown } from 'lucide-react';
+import { Trophy, Wallet, Search, Home, User as UserIcon, Store, ShieldAlert, Bell, LogOut, ChevronDown, Plus } from 'lucide-react';
 import { fetchNotificationsAPI, markNotificationReadAPI, markAllNotificationsReadAPI } from '../services/api';
-import { isInsideTelegram } from '../services/telegramService';
 
 interface NavbarProps {
   currentRole: Role;
@@ -10,7 +9,6 @@ interface NavbarProps {
   onRoleChange: (role: Role) => void;
   walletBalance: number;
   onOpenWallet: () => void;
-  onOpenAuthModal: () => void;
   onBecomeSeller: () => void;
   onLogout: () => void;
   activeTab: string;
@@ -23,7 +21,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   onRoleChange: _onRoleChange,
   walletBalance,
   onOpenWallet,
-  onOpenAuthModal,
   onBecomeSeller,
   onLogout,
   activeTab,
@@ -179,8 +176,33 @@ export const Navbar: React.FC<NavbarProps> = ({
         </nav>
 
         {/* Right Section Header Controls */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           
+          {/* Prominent Post Product Button for Admin & Sellers */}
+          {(currentRole === 'ADMIN' || currentRole === 'SELLER') && (
+            <button
+              onClick={() => onTabChange('seller')}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-purple-600 via-indigo-600 to-cyan-600 hover:from-purple-500 hover:to-cyan-500 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-purple-600/30 transition-all active:scale-95"
+              title="Post New Product or Competition Challenge"
+            >
+              <Plus className="w-3.5 h-3.5 stroke-[3]" />
+              <span className="hidden sm:inline">Post Product</span>
+              <span className="sm:hidden">Post</span>
+            </button>
+          )}
+
+          {/* Admin Console Shortcut for Admin */}
+          {currentRole === 'ADMIN' && (
+            <button
+              onClick={() => onTabChange('admin')}
+              className="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 bg-purple-950/80 hover:bg-purple-900/80 border border-purple-500/40 text-purple-200 font-bold text-xs rounded-xl transition-all"
+              title="Admin Console"
+            >
+              <ShieldAlert className="w-3.5 h-3.5 text-purple-400" />
+              <span>Admin</span>
+            </button>
+          )}
+
           {/* Wallet Balance Pill */}
           <button
             onClick={onOpenWallet}
@@ -324,18 +346,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </div>
               )}
             </div>
-          ) : isInsideTelegram() ? (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 border border-slate-800 rounded-xl text-xs text-slate-400 font-mono">
-              <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
-              <span>Telegram</span>
-            </div>
           ) : (
-            <button
-              onClick={onOpenAuthModal}
-              className="px-3.5 py-2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-extrabold text-xs rounded-xl shadow-md flex items-center gap-1.5 transition-all"
-            >
-              <LogIn className="w-4 h-4" /> Sign In
-            </button>
+            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900/90 border border-cyan-500/30 rounded-xl text-xs text-cyan-300 font-mono">
+              <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+              <span>Connecting...</span>
+            </div>
           )}
 
         </div>
