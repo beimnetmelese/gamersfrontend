@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import type { Role, Game, Wallet, User } from './types';
-import { fetchGames, fetchWallet, resolveGameAPI, createGameAPI, updateGameAPI, deductWalletBalance, logoutUserAPI, fetchUserProfileAPI, telegramAuthAPI } from './services/api';
+import { fetchGames, fetchWallet, resolveGameAPI, createGameAPI, updateGameAPI, deductWalletBalance, logoutUserAPI, fetchUserProfileAPI, telegramAuthAPI, API_BASE_URL } from './services/api';
 import { initTelegramSDK, getTelegramAuthPayload, type TelegramAuthPayload } from './services/telegramService';
 import { TelegramDevBanner } from './components/TelegramDevBanner';
 import { Navbar } from './components/Navbar';
@@ -173,7 +173,7 @@ export function App() {
   const handleApproveGame = async (gameId: number) => {
     setGames(prev => prev.map(g => g.id === gameId ? { ...g, status: 'ACTIVE', rejectionReason: '' } : g));
     try {
-      await fetch(`http://localhost:8000/api/games/${gameId}/approve_game/`, {
+      await fetch(`${API_BASE_URL}/games/${gameId}/approve_game/`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -187,7 +187,7 @@ export function App() {
   const handleRejectGame = async (gameId: number, reason: string) => {
     setGames(prev => prev.map(g => g.id === gameId ? { ...g, status: 'REJECTED', rejectionReason: reason } : g));
     try {
-      await fetch(`http://localhost:8000/api/games/${gameId}/reject_game/`, {
+      await fetch(`${API_BASE_URL}/games/${gameId}/reject_game/`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

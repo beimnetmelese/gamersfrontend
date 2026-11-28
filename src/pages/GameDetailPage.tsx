@@ -190,7 +190,7 @@ export const GameDetailPage: React.FC<GameDetailPageProps> = ({
 
   const getFormattedWinningChoice = (): string => {
     if (game.winningValue && game.winningValue !== 'Winning Pick') {
-      let val = game.winningValue;
+      const val = game.winningValue;
       
       // Clean up raw card shorthand if gameType is HIGHEST_CARD or val contains shorthand
       if (game.gameType === 'HIGHEST_CARD' || val.startsWith('Card ')) {
@@ -674,7 +674,7 @@ export const GameDetailPage: React.FC<GameDetailPageProps> = ({
 
                 <div className="flex flex-wrap gap-2 pt-1">
                   {myParticipants.map((p: any, idx: number) => {
-                    let label = '';
+                    let label: string;
                     const boxVal = p.selectedBox ?? p.selected_box;
                     const numVal = p.selectedNumber ?? p.selected_number;
                     const cardVal = p.selectedCard ?? p.selected_card;
@@ -697,6 +697,8 @@ export const GameDetailPage: React.FC<GameDetailPageProps> = ({
                       label = `🎯 Recorded Entry #${idx + 1}`;
                     }
 
+                    const joinTime = p.joinedAt || p.joined_at;
+
                     return (
                       <div
                         key={p.id || idx}
@@ -706,7 +708,7 @@ export const GameDetailPage: React.FC<GameDetailPageProps> = ({
                         <span className="text-slate-400 font-sans">Bid #{idx + 1}:</span>
                         <strong className="text-white font-bold text-sm">{label}</strong>
                         <span className="text-[10px] text-slate-500 font-sans border-l border-slate-800 pl-2">
-                          {new Date(p.joinedAt || p.joined_at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          {joinTime ? new Date(joinTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Confirmed'}
                         </span>
                       </div>
                     );

@@ -6,12 +6,29 @@ import type {
   AdminPlatformAnalytics, Seller, AdminUserDetails, UserBadgeData
 } from '../types';
 
-const API_BASE_URL = 'http://localhost:8000/api';
+const RAW_API_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api').toString().trim();
+export const API_BASE_URL = RAW_API_URL.endsWith('/') ? RAW_API_URL.slice(0, -1) : RAW_API_URL;
+export const BACKEND_URL = API_BASE_URL.replace(/\/api$/, '');
+
+// Auto-bypass ngrok free tier interstitial for API requests
+if (typeof window !== 'undefined' && window.fetch) {
+  const _origFetch = window.fetch.bind(window);
+  window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const config = init ? { ...init } : {};
+    const headers = new Headers(config.headers || {});
+    if (!headers.has('ngrok-skip-browser-warning')) {
+      headers.set('ngrok-skip-browser-warning', '69420');
+    }
+    config.headers = headers;
+    return _origFetch(input, config);
+  };
+}
 
 const getAuthHeaders = (): Record<string, string> => {
   const token = localStorage.getItem('allin_auth_token');
   const headers: Record<string, string> = {
-    'Content-Type': 'application/json'
+    'Content-Type': 'application/json',
+    'ngrok-skip-browser-warning': '69420'
   };
   if (token) {
     headers['Authorization'] = `Token ${token}`;
@@ -21,7 +38,9 @@ const getAuthHeaders = (): Record<string, string> => {
 
 const getAuthMultipartHeaders = (): Record<string, string> => {
   const token = localStorage.getItem('allin_auth_token');
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = {
+    'ngrok-skip-browser-warning': '69420'
+  };
   if (token) {
     headers['Authorization'] = `Token ${token}`;
   }
@@ -680,7 +699,7 @@ export const fetchAdminDepositsAPI = async (statusFilter: string = 'ALL'): Promi
         paymentMethod: p.payment_method,
         transactionId: p.transaction_id,
         amount: parseFloat(p.amount),
-        proofImageUrl: p.proof_image ? (p.proof_image.startsWith('http') ? p.proof_image : `http://localhost:8000${p.proof_image}`) : undefined,
+        proofImageUrl: p.proof_image ? (p.proof_image.startsWith('http') ? p.proof_image : `${BACKEND_URL}${p.proof_image}`) : undefined,
         status: p.status,
         adminNote: p.admin_note,
         submittedAt: p.submitted_at,

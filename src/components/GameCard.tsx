@@ -95,7 +95,7 @@ export const GameCard: React.FC<GameCardProps> = ({ game, onSelect, onSelectGame
             <span className="badge-pill bg-rose-950/90 border border-rose-600/50 text-rose-300 font-bold text-[10px] px-2.5 py-0.5 rounded-full flex items-center gap-1 uppercase">
               ❌ No Winner (0 Bids)
             </span>
-          ) : Boolean(game.winnerName) ? (
+          ) : game.winnerName ? (
             <span className="badge-pill bg-amber-500/90 text-slate-950 font-black text-[10px] px-2.5 py-0.5 rounded-full flex items-center gap-1 shadow-lg shadow-amber-500/30 uppercase">
               <Trophy className="w-3 h-3 text-slate-950 fill-slate-950" /> Winner: {game.winnerName}
             </span>
