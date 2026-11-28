@@ -47,7 +47,7 @@ export const HomePage: React.FC<HomePageProps> = ({
     <div className="space-y-12 py-6 animate-fadeIn">
 
       {/* Admin Quick Control Banner */}
-      {(currentRole === 'ADMIN' || currentRole === 'SELLER') && (
+      {currentRole === 'ADMIN' && (
         <div className="bg-gradient-to-r from-purple-950/90 via-slate-900 to-cyan-950/90 border border-purple-500/40 p-4 rounded-3xl flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xl shadow-purple-950/40">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-purple-500/20 border border-purple-500/40 flex items-center justify-center text-purple-300">

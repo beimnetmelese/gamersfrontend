@@ -375,7 +375,7 @@ export function App() {
           <Search className="w-4 h-4" />
           <span>Explore</span>
         </button>
-        {(currentRole === 'ADMIN' || currentRole === 'SELLER') && (
+        {currentRole === 'ADMIN' && (
           <button
             onClick={() => { setActiveTab('seller'); setSelectedGame(null); }}
             className={`flex flex-col items-center gap-1 px-3 py-1 rounded-xl transition-all ${

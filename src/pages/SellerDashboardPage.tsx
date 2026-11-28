@@ -83,7 +83,7 @@ export const SellerDashboardPage: React.FC<SellerDashboardProps> = () => {
   const [gEntryFee, setGEntryFee] = useState('200');
   const [gMaxParticipants, setGMaxParticipants] = useState('100');
   const [gTargetTimeSec, setGTargetTimeSec] = useState('10.0');
-  const [gDurationMinutes, setGDurationMinutes] = useState('1440');
+  const [gDurationDays, setGDurationDays] = useState('1');
 
   // Delivery Update Form State
   const [updatingDeliveryId, setUpdatingDeliveryId] = useState<number | null>(null);
@@ -248,7 +248,7 @@ export const SellerDashboardPage: React.FC<SellerDashboardProps> = () => {
     setGEntryFee('200');
     setGMaxParticipants('100');
     setGTargetTimeSec('10.0');
-    setGDurationMinutes('1440');
+    setGDurationDays('1');
     setPTitle('');
     setGameModalError('');
     setShowGameModal(true);
@@ -262,7 +262,7 @@ export const SellerDashboardPage: React.FC<SellerDashboardProps> = () => {
     setGEntryFee(g.entryFee.toString());
     setGMaxParticipants(g.maxParticipants.toString());
     setGTargetTimeSec(g.targetTimeSec ? g.targetTimeSec.toString() : '10.0');
-    setGDurationMinutes(g.durationMinutes.toString());
+    setGDurationDays(g.durationMinutes ? (g.durationMinutes / 1440).toFixed(1).replace(/\.0$/, '') : '1');
     setPTitle(g.product.title);
     setPCategory(g.product.category);
     setPDescription(g.product.description);
@@ -277,7 +277,8 @@ export const SellerDashboardPage: React.FC<SellerDashboardProps> = () => {
   const handleGameSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setGameModalError('');
-    const durMins = parseInt(gDurationMinutes) || 1440;
+    const durDays = parseFloat(gDurationDays) || 1;
+    const durMins = Math.max(1, Math.round(durDays * 24 * 60));
 
     const selectedProduct = products.find(
       p => p.id === parseInt(selectedProductId) && p.approvalStatus === 'APPROVED'
@@ -1311,12 +1312,14 @@ export const SellerDashboardPage: React.FC<SellerDashboardProps> = () => {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-slate-300 font-bold uppercase tracking-wider">Duration (Minutes)</label>
+                    <label className="text-slate-300 font-bold uppercase tracking-wider">Duration (Days)</label>
                     <input
                       type="number"
-                      value={gDurationMinutes}
-                      onChange={(e) => setGDurationMinutes(e.target.value)}
-                      placeholder="1440 (24 hours)"
+                      step="any"
+                      min="0.1"
+                      value={gDurationDays}
+                      onChange={(e) => setGDurationDays(e.target.value)}
+                      placeholder="e.g. 1, 3, 7 days"
                       className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:border-cyan-400 outline-none"
                     />
                   </div>

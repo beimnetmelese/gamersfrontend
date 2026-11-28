@@ -320,22 +320,7 @@ export const UserDashboardPage: React.FC<UserDashboardProps> = ({
                 </div>
               </div>
 
-              {/* Become a Seller Banner for USER role */}
-              {userProfile?.role === 'USER' && (
-                <div className="p-4 bg-gradient-to-r from-purple-950/80 to-indigo-950/80 border border-purple-500/30 rounded-2xl space-y-2 mt-4">
-                  <div className="flex items-center gap-2">
-                    <Store className="w-5 h-5 text-purple-400" />
-                    <h4 className="font-extrabold text-sm text-white">Become a Verified Seller</h4>
-                  </div>
-                  <p className="text-[11px] text-slate-300">Host your own game competitions, list tech items, and gain seller capabilities on AddisGigs.</p>
-                  <button
-                    onClick={() => setShowSellerModal(true)}
-                    className="w-full py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs rounded-xl shadow-md uppercase tracking-wider"
-                  >
-                    Apply to Become a Seller →
-                  </button>
-                </div>
-              )}
+              {/* Seller application feature preserved for future update but hidden for now */}
             </div>
           </div>
         </div>
