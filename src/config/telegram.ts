@@ -5,8 +5,8 @@ export interface TestTelegramUser {
   roleLabel: string;
 }
 
-// Application Mode: 'test' | 'live' (set via VITE_APP_MODE in env, defaults to 'test')
-export const APP_MODE: 'test' | 'live' = (import.meta.env.VITE_APP_MODE || 'test').toString().toLowerCase() === 'live' ? 'live' : 'test';
+// Application Mode: 'live' (production Telegram Mini App) | 'test'
+export const APP_MODE: 'test' | 'live' = (import.meta.env.VITE_APP_MODE || 'live').toString().toLowerCase() === 'test' ? 'test' : 'live';
 
 export const PRESET_TEST_TELEGRAM_USERS: TestTelegramUser[] = [
   { id: '1166925225', username: 'admin_bewnet', first_name: 'Bewnet (Admin)', roleLabel: 'ADMIN' },

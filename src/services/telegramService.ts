@@ -10,6 +10,10 @@ export interface TelegramAuthPayload {
   isFallback: boolean;
 }
 
+export const isInsideTelegram = (): boolean => {
+  return typeof window !== 'undefined' && !!(window.Telegram?.WebApp?.initDataUnsafe?.user || window.Telegram?.WebApp?.initData);
+};
+
 export const getTelegramAuthPayload = (): TelegramAuthPayload => {
   const tg = window.Telegram?.WebApp;
   if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
@@ -25,7 +29,7 @@ export const getTelegramAuthPayload = (): TelegramAuthPayload => {
     };
   }
 
-  // Local Browser Sandbox Fallback
+  // Browser Fallback when outside Telegram
   const fallback: TestTelegramUser = getLocalFallbackTelegramUser();
   return {
     initData: '',

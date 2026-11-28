@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import type { Role, Game, Wallet, User } from './types';
 import { fetchGames, fetchWallet, resolveGameAPI, createGameAPI, updateGameAPI, deductWalletBalance, logoutUserAPI, fetchUserProfileAPI, telegramAuthAPI, API_BASE_URL } from './services/api';
 import { initTelegramSDK, getTelegramAuthPayload, type TelegramAuthPayload } from './services/telegramService';
-import { TelegramDevBanner } from './components/TelegramDevBanner';
+import { Trophy, AlertTriangle } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { WalletModal } from './components/WalletModal';
 import { AuthModal } from './components/AuthModal';
@@ -25,7 +25,7 @@ export function App() {
   
   const [wallet, setWallet] = useState<Wallet>({ balance: 0, reservedBalance: 0, availableBalance: 0, transactions: [] });
   const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [activeTelegramId, setActiveTelegramId] = useState<string>(getTelegramAuthPayload().telegram_id);
+  const [isInitializing, setIsInitializing] = useState(true);
 
   const [isWalletOpen, setIsWalletOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -51,51 +51,61 @@ export function App() {
       }
       setActiveTab('home');
       if (res.wallet) setWallet(res.wallet);
+      return res.user;
     }
-  };
-
-  const handleSwitchTelegramUser = async (newId: string) => {
-    setActiveTelegramId(newId);
-    const payload: TelegramAuthPayload = {
-      initData: '',
-      telegram_id: newId,
-      username: `dev_${newId}`,
-      first_name: `Test User ${newId}`,
-      isFallback: true
-    };
-    const res = await telegramAuthAPI(payload);
-    if (res.success && res.user) {
-      setCurrentUser(res.user);
-      if (res.user.role) {
-        setCurrentRole(res.user.role);
-      }
-      setActiveTab('home');
-      const loadedWallet = await fetchWallet();
-      setWallet(loadedWallet);
-      triggerToast(`Switched Telegram User to ${res.user.first_name || res.user.username} [${res.user.role}]`);
-    }
+    return null;
   };
 
   const loadInitialData = async () => {
-    const loadedGames = await fetchGames();
-    setGames(loadedGames);
-
-    const token = localStorage.getItem('allin_auth_token');
-    if (token) {
-      const userProfile = await fetchUserProfileAPI();
-      if (userProfile) {
-        setCurrentUser(userProfile);
-        if (userProfile.role) setCurrentRole(userProfile.role);
+    try {
+      const loadedGames = await fetchGames();
+      setGames(loadedGames);
+      const token = localStorage.getItem('allin_auth_token');
+      if (token) {
+        const userProfile = await fetchUserProfileAPI();
+        if (userProfile) {
+          setCurrentUser(userProfile);
+          if (userProfile.role) setCurrentRole(userProfile.role);
+        }
+        const loadedWallet = await fetchWallet();
+        setWallet(loadedWallet);
       }
-      const loadedWallet = await fetchWallet();
-      setWallet(loadedWallet);
+    } catch (e) {
+      console.warn('Failed to refresh data:', e);
     }
   };
 
   useEffect(() => {
     initTelegramSDK();
-    performTelegramAuth();
-    loadInitialData();
+
+    const initApp = async () => {
+      setIsInitializing(true);
+      try {
+        // 1. Authenticate Telegram user
+        const authenticatedUser = await performTelegramAuth();
+
+        // 2. If Telegram auth didn't return a user, check existing session token
+        if (!authenticatedUser) {
+          const token = localStorage.getItem('allin_auth_token');
+          if (token) {
+            const userProfile = await fetchUserProfileAPI();
+            if (userProfile) {
+              setCurrentUser(userProfile);
+              if (userProfile.role) setCurrentRole(userProfile.role);
+              const loadedWallet = await fetchWallet();
+              setWallet(loadedWallet);
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('Authentication check encountered an error:', err);
+      } finally {
+        await loadInitialData();
+        setIsInitializing(false);
+      }
+    };
+
+    initApp();
 
     const handleWalletUpdate = () => {
       const token = localStorage.getItem('allin_auth_token');
@@ -220,11 +230,35 @@ export function App() {
     }
   };
 
+  const isVercelLocalhostMisconfigured = typeof window !== 'undefined' && 
+    window.location.hostname.includes('vercel.app') && 
+    API_BASE_URL.includes('localhost');
+
+  if (isInitializing) {
+    return (
+      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-6 text-center select-none">
+        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500 via-blue-600 to-purple-600 flex items-center justify-center shadow-xl shadow-cyan-500/25 animate-pulse mb-5">
+          <Trophy className="w-9 h-9 text-white stroke-[2.5]" />
+        </div>
+        <h2 className="text-xl font-black text-white tracking-tight">AddisGigs Games</h2>
+        <p className="text-xs text-cyan-400 mt-2 font-mono flex items-center justify-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+          Signing in with Telegram...
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-cyan-500 selection:text-slate-950">
       
-      {/* Telegram Local Browser Dev Sandbox Banner */}
-      <TelegramDevBanner activeTelegramId={activeTelegramId} onSwitchTelegramUser={handleSwitchTelegramUser} />
+      {/* Vercel Environment Configuration Notice if VITE_API_BASE_URL was omitted in dashboard */}
+      {isVercelLocalhostMisconfigured && (
+        <div className="bg-amber-500 text-slate-950 px-4 py-2 text-xs font-bold flex items-center justify-center gap-2 text-center">
+          <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+          <span>Notice: Add <code>VITE_API_BASE_URL</code> in your Vercel Project Settings to your ngrok backend URL for live API sync.</span>
+        </div>
+      )}
 
       {/* Top Navbar */}
       <Navbar

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import type { Role, User, Notification as NotificationType } from '../types';
 import { Trophy, Wallet, Search, Home, User as UserIcon, Store, ShieldAlert, Bell, LogIn, LogOut, ChevronDown } from 'lucide-react';
 import { fetchNotificationsAPI, markNotificationReadAPI, markAllNotificationsReadAPI } from '../services/api';
+import { isInsideTelegram } from '../services/telegramService';
 
 interface NavbarProps {
   currentRole: Role;
@@ -322,6 +323,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </div>
                 </div>
               )}
+            </div>
+          ) : isInsideTelegram() ? (
+            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 border border-slate-800 rounded-xl text-xs text-slate-400 font-mono">
+              <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+              <span>Telegram</span>
             </div>
           ) : (
             <button
