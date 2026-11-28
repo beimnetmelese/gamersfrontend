@@ -20,7 +20,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onTabChange,
 }) => {
   return (
-    <header className="sticky top-0 z-50 glass-panel bg-slate-950/95 border-b border-slate-800/80 w-full px-4 sm:px-6 py-3">
+    <header className="sticky top-0 z-50 bg-slate-950/95 backdrop-blur-xl border-b border-slate-800/80 w-full px-4 sm:px-6 py-3.5 rounded-none shadow-md">
       <div className="w-full flex items-center justify-between">
         
         {/* Game Title & Brand Logo */}

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, SlidersHorizontal, RotateCcw, Package, Loader2, Sparkles } from 'lucide-react';
+import { Search, SlidersHorizontal, RotateCcw, Package, Sparkles } from 'lucide-react';
 import type { Game, GameFilterState } from '../types';
 import { GameCard } from '../components/GameCard';
 import { searchGamesAPI, MOCK_CATEGORIES } from '../services/api';
@@ -249,9 +249,14 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onSelectGame, games = 
         {/* Results Grid */}
         <main className="lg:col-span-9 space-y-6">
           {isLoading ? (
-            <div className="glass-panel p-12 text-center rounded-3xl border border-slate-800 space-y-3">
-              <Loader2 className="w-8 h-8 text-cyan-400 animate-spin mx-auto" />
-              <p className="text-xs text-slate-400 font-mono">Fetching page #1 from backend API...</p>
+            <div className="py-20 flex flex-col items-center justify-center">
+              <div className="relative w-16 h-16 flex items-center justify-center">
+                <div className="absolute inset-0 rounded-full border-2 border-cyan-500/20 animate-ping"></div>
+                <div className="absolute inset-0 rounded-full border-2 border-t-cyan-400 border-r-purple-500 border-b-transparent border-l-transparent animate-spin"></div>
+                <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-cyan-500/20 to-purple-500/20 backdrop-blur-md flex items-center justify-center border border-cyan-500/30">
+                  <Sparkles className="w-4 h-4 text-cyan-300 animate-pulse" />
+                </div>
+              </div>
             </div>
           ) : gamesList.length > 0 ? (
             <>
@@ -265,22 +270,14 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onSelectGame, games = 
                 ))}
               </div>
 
-              {/* Infinite Scroll Sentinel & Backend Loader */}
-              <div ref={loaderRef} className="py-8 flex flex-col items-center justify-center gap-2">
+              {/* Infinite Scroll Sentinel */}
+              <div ref={loaderRef} className="py-8 flex items-center justify-center">
                 {isLoadingMore ? (
-                  <div className="flex items-center gap-2 px-5 py-2.5 bg-slate-900/90 border border-cyan-500/40 rounded-full text-cyan-300 text-xs font-mono font-bold shadow-lg shadow-cyan-500/20 animate-pulse">
-                    <Loader2 className="w-4 h-4 animate-spin text-cyan-400" />
-                    Requesting Page #{page + 1} (20 items) from Backend API...
+                  <div className="flex items-center gap-2.5 px-4 py-2 bg-slate-900/90 border border-cyan-500/30 rounded-full shadow-lg shadow-cyan-500/10">
+                    <div className="w-4 h-4 rounded-full border-2 border-cyan-400 border-t-transparent animate-spin"></div>
+                    <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping"></span>
                   </div>
-                ) : hasMoreBackendPages ? (
-                  <div className="text-[11px] text-slate-500 font-mono flex items-center gap-1">
-                    <Sparkles className="w-3 h-3 text-cyan-500" /> Scroll down to request page #{page + 1} from backend
-                  </div>
-                ) : (
-                  <div className="text-[11px] text-slate-500 font-mono">
-                    ✓ All backend pages loaded ({gamesList.length} total items)
-                  </div>
-                )}
+                ) : null}
               </div>
             </>
           ) : (

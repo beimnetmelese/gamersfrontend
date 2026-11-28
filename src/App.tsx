@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import type { Role, Game, Wallet, User } from './types';
 import { fetchGames, fetchWallet, resolveGameAPI, createGameAPI, updateGameAPI, deductWalletBalance, logoutUserAPI, fetchUserProfileAPI, telegramAuthAPI, API_BASE_URL } from './services/api';
 import { initTelegramSDK, getTelegramAuthPayload, type TelegramAuthPayload } from './services/telegramService';
-import { Trophy, AlertTriangle, Home, Search, Plus, ShieldAlert, WalletCards, User as UserIcon } from 'lucide-react';
+import { Trophy, AlertTriangle, Home, Search, Plus, ShieldAlert, User as UserIcon } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { WalletModal } from './components/WalletModal';
 import { HomePage } from './pages/HomePage';
@@ -223,15 +223,27 @@ export function App() {
 
   if (isInitializing) {
     return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-6 text-center select-none">
-        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500 via-blue-600 to-purple-600 flex items-center justify-center shadow-xl shadow-cyan-500/25 animate-pulse mb-5">
-          <Trophy className="w-9 h-9 text-white stroke-[2.5]" />
+      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-6 text-center select-none relative overflow-hidden">
+        {/* Subtle Ambient Glow */}
+        <div className="absolute w-72 h-72 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none animate-pulse"></div>
+
+        {/* Futuristic Multi-layer Orb Animation */}
+        <div className="relative w-20 h-20 mb-6 flex items-center justify-center">
+          <div className="absolute inset-0 rounded-2xl border-2 border-cyan-400/20 animate-ping"></div>
+          <div className="absolute -inset-2 rounded-2xl border border-t-cyan-400 border-r-purple-500 border-b-transparent border-l-transparent animate-spin"></div>
+          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500 via-blue-600 to-purple-600 flex items-center justify-center shadow-2xl shadow-cyan-500/40 relative z-10 animate-pulse">
+            <Trophy className="w-8 h-8 text-white stroke-[2.5]" />
+          </div>
         </div>
-        <h2 className="text-xl font-black text-white tracking-tight">AddisGigs Games</h2>
-        <p className="text-xs text-cyan-400 mt-2 font-mono flex items-center justify-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
-          Signing in with Telegram...
-        </p>
+
+        <h2 className="text-xl font-black text-white tracking-widest flex items-center gap-1.5 uppercase">
+          ALL IN <span className="text-cyan-400">GAMES</span>
+        </h2>
+        <div className="flex items-center gap-1.5 mt-3">
+          <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span>
+          <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse delay-100"></span>
+          <span className="w-1.5 h-1.5 rounded-full bg-purple-500 animate-pulse delay-200"></span>
+        </div>
       </div>
     );
   }
@@ -385,13 +397,6 @@ export function App() {
             <span>Admin</span>
           </button>
         )}
-        <button
-          onClick={() => setIsWalletOpen(true)}
-          className="flex flex-col items-center gap-1 text-slate-400 hover:text-cyan-400"
-        >
-          <WalletCards className="w-4 h-4 text-emerald-400" />
-          <span>Wallet</span>
-        </button>
         <button
           onClick={() => { setActiveTab('dashboard'); setSelectedGame(null); }}
           className={`flex flex-col items-center gap-1 transition-colors ${activeTab === 'dashboard' ? 'text-cyan-400 font-black' : 'text-slate-400'}`}
