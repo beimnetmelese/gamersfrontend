@@ -250,6 +250,9 @@ export const fetchUserProfileAPI = async (): Promise<User | null> => {
         phoneNumber: data.phone_number || '',
         bio: data.bio || '',
         avatarUrl: data.avatar_url || '',
+        telegram_id: data.telegram_id || uData.telegram_id || '',
+        telegram_username: data.telegram_username || uData.telegram_username || '',
+        telegram_first_name: data.telegram_first_name || uData.telegram_first_name || '',
         notificationPreferences: data.notification_preferences || {},
         privacySettings: data.privacy_settings || {},
         language: data.language || 'en'

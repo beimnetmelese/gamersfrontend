@@ -4,7 +4,7 @@ import { IconTrophy } from '../components/Icons';
 import { FloatingToastBanner } from '../components/FloatingToastBanner';
 import { Store, Package, Trophy, Lock, Crown, Flame, Sparkles, Target, Compass, Banknote, Footprints, Medal } from 'lucide-react';
 import {
-  fetchUserProfileAPI, updateUserProfileAPI,
+  fetchUserProfileAPI,
   fetchFavoritesAPI, fetchUserStatsAPI,
   fetchNotificationsAPI, markNotificationReadAPI, markAllNotificationsReadAPI,
   fetchMyGamesAPI, applySellerAPI, fetchUserBadgesAPI
@@ -35,15 +35,27 @@ export const UserDashboardPage: React.FC<UserDashboardProps> = ({
   const [activeTab, setActiveTab] = useState<'profile' | 'my_games' | 'wallet' | 'badges' | 'favorites' | 'notifications' | 'settings'>('profile');
 
   // User Profile state
-  const [userProfile, setUserProfile] = useState<User | null>(null);
+  const [userProfile, setUserProfile] = useState<User | null>(() => {
+    try {
+      const stored = localStorage.getItem('allin_auth_user');
+      return stored ? JSON.parse(stored) : null;
+    } catch {
+      return null;
+    }
+  });
   const [userStats, setUserStats] = useState<UserStats | null>(null);
   const [username, setUsername] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
-  const [email, setEmail] = useState('');
-  const [bio, setBio] = useState('');
-  const [phoneNumber, setPhoneNumber] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
+
+  const tgId = userProfile?.telegram_id || (userProfile as any)?.telegramId || '';
+  const tgFirstName = userProfile?.telegram_first_name || userProfile?.firstName || userProfile?.first_name || firstName || '';
+  const tgLastName = userProfile?.lastName || userProfile?.last_name || lastName || '';
+  const tgFullName = [tgFirstName, tgLastName].filter(Boolean).join(' ') || userProfile?.username || username || 'Telegram Gamer';
+  const tgUsername = userProfile?.telegram_username 
+    ? `@${userProfile.telegram_username.replace(/^@/, '')}` 
+    : (userProfile?.username ? `@${userProfile.username}` : '@user');
 
   // Seller Application Modal State
   const [showSellerModal, setShowSellerModal] = useState(false);
@@ -81,9 +93,6 @@ export const UserDashboardPage: React.FC<UserDashboardProps> = ({
       setUsername(prof.username || '');
       setFirstName(prof.firstName || prof.first_name || '');
       setLastName(prof.lastName || prof.last_name || '');
-      setEmail(prof.email || '');
-      setBio(prof.bio || '');
-      setPhoneNumber(prof.phoneNumber || '');
       setAvatarUrl(prof.avatarUrl || '');
     }
     setUserStats(stats);
@@ -104,28 +113,6 @@ export const UserDashboardPage: React.FC<UserDashboardProps> = ({
   useEffect(() => {
     fetchMyGamesAPI(gameStatusFilter).then(games => setMyGames(games));
   }, [gameStatusFilter]);
-
-  const handleUpdateProfile = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setStatusMsg('');
-    setErrorMsg('');
-    const res = await updateUserProfileAPI({
-      username,
-      firstName,
-      lastName,
-      email,
-      bio,
-      phoneNumber,
-      avatarUrl
-    });
-    if (res.success) {
-      setStatusMsg("Profile updated successfully!");
-      loadAllData();
-    } else {
-      setErrorMsg(res.message);
-    }
-  };
-
 
   const handleSellerApplySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -167,19 +154,31 @@ export const UserDashboardPage: React.FC<UserDashboardProps> = ({
             {avatarUrl ? (
               <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
             ) : (
-              (username || 'GU').slice(0, 2).toUpperCase()
+              (tgFullName || 'GU').slice(0, 2).toUpperCase()
             )}
           </div>
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <h2 className="text-2xl font-black text-slate-100">{userProfile?.username || 'Gamer Profile'}</h2>
-              <span className="px-2.5 py-0.5 rounded-full bg-cyan-950 border border-cyan-500/40 text-[10px] font-mono text-cyan-300 font-bold">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-2xl font-black text-slate-100">{tgFullName}</h2>
+              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold border ${
+                userProfile?.role === 'ADMIN' 
+                  ? 'bg-purple-950/80 border-purple-500/50 text-purple-300' 
+                  : 'bg-cyan-950 border-cyan-500/40 text-cyan-300'
+              }`}>
                 {userProfile?.role || 'USER'}
               </span>
+              <span className="px-2 py-0.5 rounded-full bg-emerald-950/70 border border-emerald-500/30 text-[10px] font-mono text-emerald-300 flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Verified Telegram
+              </span>
             </div>
-            <p className="text-xs text-cyan-400 font-mono">
-              Email: {userProfile?.email || 'user@addisgigs.et'} • Status: {userProfile?.accountStatus || 'ACTIVE'}
-            </p>
+            <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+              <span className="text-cyan-400 font-bold">{tgUsername}</span>
+              {tgId && (
+                <span className="px-2.5 py-0.5 bg-slate-900 border border-slate-700/80 rounded-md text-slate-300 text-[11px]">
+                  TG ID: <strong className="text-cyan-300">{tgId}</strong>
+                </span>
+              )}
+            </div>
           </div>
         </div>
 
@@ -216,7 +215,7 @@ export const UserDashboardPage: React.FC<UserDashboardProps> = ({
                 : 'bg-slate-900 text-slate-400 hover:text-slate-200'
             }`}
           >
-            {t.replace('_', ' ')}
+            {t === 'settings' ? 'telegram account' : t.replace('_', ' ')}
             {t === 'notifications' && notifications.filter(n => !n.isRead).length > 0 && (
               <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[9px] font-mono">
                 {notifications.filter(n => !n.isRead).length}
@@ -260,29 +259,38 @@ export const UserDashboardPage: React.FC<UserDashboardProps> = ({
           {/* User Details & Layout Card Matrix */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="glass-panel p-6 space-y-4 border border-slate-800 text-xs">
-              <h3 className="font-extrabold text-sm text-slate-100 uppercase tracking-wider border-b border-slate-800 pb-2">
-                Account Information
-              </h3>
+              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                <h3 className="font-extrabold text-sm text-slate-100 uppercase tracking-wider">
+                  Telegram Verified Identity
+                </h3>
+                <span className="flex items-center gap-1 text-[10px] text-emerald-400 font-mono">
+                  <Lock className="w-3 h-3" /> Synced
+                </span>
+              </div>
               <div className="space-y-3 font-sans">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 p-2.5 bg-slate-950/60 rounded-xl border border-slate-800">
-                  <span className="text-slate-400 font-medium">First / Full Name:</span>
-                  <strong className="text-slate-200 font-mono">{userProfile?.firstName || userProfile?.first_name || firstName || 'Player'}</strong>
+                  <span className="text-slate-400 font-medium">Telegram Full Name:</span>
+                  <strong className="text-slate-100 font-mono">{tgFullName}</strong>
                 </div>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 p-2.5 bg-slate-950/60 rounded-xl border border-slate-800">
-                  <span className="text-slate-400 font-medium">Username:</span>
-                  <strong className="text-slate-200 font-mono">{userProfile?.username || username}</strong>
+                  <span className="text-slate-400 font-medium">Telegram Username:</span>
+                  <strong className="text-cyan-300 font-mono">{tgUsername}</strong>
                 </div>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 p-2.5 bg-slate-950/60 rounded-xl border border-slate-800">
-                  <span className="text-slate-400 font-medium">Email Address:</span>
-                  <strong className="text-slate-200 font-mono truncate max-w-[200px]">{userProfile?.email || email || 'N/A'}</strong>
+                  <span className="text-slate-400 font-medium">Telegram User ID:</span>
+                  <strong className="text-emerald-400 font-mono">{tgId || 'Authenticated'}</strong>
                 </div>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 p-2.5 bg-slate-950/60 rounded-xl border border-slate-800">
-                  <span className="text-slate-400 font-medium">Phone Number:</span>
-                  <strong className="text-slate-200 font-mono">{userProfile?.phoneNumber || phoneNumber || 'Not Set'}</strong>
+                  <span className="text-slate-400 font-medium">Platform Role:</span>
+                  <strong className={`font-mono ${userProfile?.role === 'ADMIN' ? 'text-purple-400 font-bold' : 'text-slate-200'}`}>
+                    {userProfile?.role || 'USER'} {userProfile?.role === 'ADMIN' ? '(Admin Mode Active)' : ''}
+                  </strong>
                 </div>
-                <div className="p-2.5 bg-slate-950/60 rounded-xl border border-slate-800 space-y-1">
-                  <span className="text-slate-400 font-medium block">Personal Bio:</span>
-                  <p className="text-slate-300 leading-relaxed">{userProfile?.bio || 'No bio specified yet.'}</p>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 p-2.5 bg-slate-950/60 rounded-xl border border-slate-800">
+                  <span className="text-slate-400 font-medium">Verification Status:</span>
+                  <span className="text-emerald-400 font-mono font-bold flex items-center gap-1">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span> Active Telegram Session
+                  </span>
                 </div>
               </div>
             </div>
@@ -587,83 +595,60 @@ export const UserDashboardPage: React.FC<UserDashboardProps> = ({
         </div>
       )}
 
-      {/* TAB 7: SETTINGS */}
+      {/* TAB 7: TELEGRAM ACCOUNT DETAILS (READ-ONLY) */}
       {activeTab === 'settings' && (
-        <div className="max-w-2xl mx-auto">
-          {/* Edit Profile Form */}
-          <form onSubmit={handleUpdateProfile} className="glass-panel p-6 space-y-4 border border-slate-800 rounded-2xl">
-            <h3 className="font-extrabold text-base text-slate-100 border-b border-slate-800 pb-2">Personal Profile Details</h3>
-            
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1.5 text-xs">
-                <label className="text-slate-300 font-semibold block">First Name:</label>
-                <input
-                  type="text"
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  placeholder="e.g. Shadow"
-                  className="w-full h-10 bg-slate-950 border border-slate-700 rounded-xl px-3.5 text-slate-200 focus:outline-none focus:border-cyan-500"
-                />
+        <div className="max-w-2xl mx-auto space-y-4">
+          <div className="glass-panel p-6 border border-slate-800 rounded-2xl space-y-5">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <h3 className="font-extrabold text-base text-slate-100 flex items-center gap-2">
+                  <Lock className="w-4 h-4 text-cyan-400" /> Telegram Account Details
+                </h3>
+                <p className="text-[11px] text-slate-400 mt-0.5">
+                  Your identity details are authenticated via Telegram WebApp.
+                </p>
+              </div>
+              <span className="px-2.5 py-1 rounded-lg bg-emerald-950/60 border border-emerald-500/30 text-emerald-400 font-mono text-[10px] font-bold">
+                Read-Only
+              </span>
+            </div>
+
+            <div className="p-3.5 bg-cyan-950/30 border border-cyan-500/30 rounded-xl text-xs text-cyan-200 flex items-start gap-2.5">
+              <Lock className="w-4 h-4 text-cyan-400 flex-shrink-0 mt-0.5" />
+              <span>
+                To protect competition security and wallet balances, profile identity is synced directly from your Telegram account and cannot be edited manually.
+              </span>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                <span className="text-slate-400">Telegram Full Name</span>
+                <span className="font-bold text-slate-100 font-mono">{tgFullName}</span>
               </div>
 
-              <div className="space-y-1.5 text-xs">
-                <label className="text-slate-300 font-semibold block">Last Name:</label>
-                <input
-                  type="text"
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  placeholder="e.g. Player"
-                  className="w-full h-10 bg-slate-950 border border-slate-700 rounded-xl px-3.5 text-slate-200 focus:outline-none focus:border-cyan-500"
-                />
+              <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                <span className="text-slate-400">Telegram Username</span>
+                <span className="font-bold text-cyan-300 font-mono">{tgUsername}</span>
+              </div>
+
+              <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                <span className="text-slate-400">Telegram User ID</span>
+                <span className="font-bold text-emerald-400 font-mono">{tgId || 'Authenticated'}</span>
+              </div>
+
+              <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                <span className="text-slate-400">Platform Access Level</span>
+                <span className={`font-bold font-mono ${userProfile?.role === 'ADMIN' ? 'text-purple-400' : 'text-slate-100'}`}>
+                  {userProfile?.role || 'USER'} {userProfile?.role === 'ADMIN' ? '(Admin Mode Active)' : ''}
+                </span>
+              </div>
+
+              <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                <span className="text-slate-400">Account Status</span>
+                <span className="font-bold text-emerald-400 font-mono">ACTIVE & VERIFIED</span>
               </div>
             </div>
-
-            <div className="space-y-1.5 text-xs">
-              <label className="text-slate-300 font-semibold block">Email Address:</label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="user@example.com"
-                className="w-full h-10 bg-slate-950 border border-slate-700 rounded-xl px-3.5 text-slate-200 font-mono focus:outline-none focus:border-cyan-500"
-              />
-            </div>
-
-            <div className="space-y-1.5 text-xs">
-              <label className="text-slate-300 font-semibold block">Username:</label>
-              <input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                className="w-full h-10 bg-slate-950 border border-slate-700 rounded-xl px-3.5 text-slate-200 focus:outline-none focus:border-cyan-500"
-              />
-            </div>
-
-            <div className="space-y-1.5 text-xs">
-              <label className="text-slate-300 font-semibold block">Phone Number:</label>
-              <input
-                type="text"
-                value={phoneNumber}
-                onChange={(e) => setPhoneNumber(e.target.value)}
-                placeholder="+251911223344"
-                className="w-full h-10 bg-slate-950 border border-slate-700 rounded-xl px-3.5 text-slate-200 font-mono focus:outline-none focus:border-cyan-500"
-              />
-            </div>
-
-            <div className="space-y-1.5 text-xs">
-              <label className="text-slate-300 font-semibold block">Personal Bio:</label>
-              <textarea
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                rows={3}
-                className="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-slate-200 focus:outline-none focus:border-cyan-500"
-              />
-            </div>
-
-            <button type="submit" className="w-full py-3 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-extrabold text-xs rounded-xl shadow-md uppercase tracking-wider">
-              Save Profile Changes
-            </button>
-          </form>
+          </div>
         </div>
       )}
 
