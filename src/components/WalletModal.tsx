@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import type { Wallet } from '../types';
-import { submitPaymentDepositAPI, submitWithdrawalRequestAPI } from '../services/api';
+import { submitPaymentDepositAPI, submitWithdrawalRequestAPI, fetchPaymentAccountsAPI, type PaymentAccountsConfig } from '../services/api';
 import { IconWallet, IconCheck } from './Icons';
 
 interface WalletModalProps {
@@ -21,6 +21,18 @@ export const WalletModal: React.FC<WalletModalProps> = ({
   const [bankChoice, setBankChoice] = useState<'cbe' | 'telebirr'>('cbe');
   const [amount, setAmount] = useState('130');
   const [txId, setTxId] = useState('');
+
+  // Dynamic official payment accounts configured by admin
+  const [paymentAccounts, setPaymentAccounts] = useState<PaymentAccountsConfig>({
+    cbe: { accountNumber: '1000723053718', accountName: 'Beiment Melese' },
+    telebirr: { accountNumber: '+251963659350', accountName: 'Beiment Melese' }
+  });
+
+  useEffect(() => {
+    fetchPaymentAccountsAPI().then(acc => {
+      if (acc) setPaymentAccounts(acc);
+    });
+  }, []);
 
   // Withdrawal form state
   const [wdMethod, setWdMethod] = useState('Telebirr');
@@ -354,7 +366,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({
                   </div>
                   <div>
                     <div className="font-bold text-xs text-slate-100">Commercial Bank of Ethiopia (CBE)</div>
-                    <div className="text-[11px] font-mono text-purple-300 font-semibold">Acc: 1000723053718</div>
+                    <div className="text-[11px] font-mono text-purple-300 font-semibold">Acc: {paymentAccounts.cbe.accountNumber}</div>
                   </div>
                 </button>
 
@@ -372,7 +384,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({
                   </div>
                   <div>
                     <div className="font-bold text-xs text-slate-100">Telebirr Mobile Money</div>
-                    <div className="text-[11px] font-mono text-cyan-300 font-semibold">Acc: +251963659350</div>
+                    <div className="text-[11px] font-mono text-cyan-300 font-semibold">Acc: {paymentAccounts.telebirr.accountNumber}</div>
                   </div>
                 </button>
               </div>
@@ -429,14 +441,14 @@ export const WalletModal: React.FC<WalletModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-mono">
                 <div className="p-2.5 bg-slate-900 rounded-xl border border-slate-800 space-y-0.5">
                   <div className="text-[10px] text-purple-400 font-sans font-bold uppercase">Commercial Bank of Ethiopia (CBE)</div>
-                  <div className="text-slate-300 text-[11px]">Holder: <strong className="text-slate-100 font-sans">Beiment Melese</strong></div>
-                  <div className="text-slate-300 text-[11px]">Acc No: <strong className="text-amber-300 font-bold">1000723053718</strong></div>
+                  <div className="text-slate-300 text-[11px]">Holder: <strong className="text-slate-100 font-sans">{paymentAccounts.cbe.accountName}</strong></div>
+                  <div className="text-slate-300 text-[11px]">Acc No: <strong className="text-amber-300 font-bold">{paymentAccounts.cbe.accountNumber}</strong></div>
                 </div>
 
                 <div className="p-2.5 bg-slate-900 rounded-xl border border-slate-800 space-y-0.5">
                   <div className="text-[10px] text-cyan-400 font-sans font-bold uppercase">Telebirr Mobile Money</div>
-                  <div className="text-slate-300 text-[11px]">Holder: <strong className="text-slate-100 font-sans">Beiment Melese</strong></div>
-                  <div className="text-slate-300 text-[11px]">Acc No: <strong className="text-cyan-300 font-bold">+251963659350</strong></div>
+                  <div className="text-slate-300 text-[11px]">Holder: <strong className="text-slate-100 font-sans">{paymentAccounts.telebirr.accountName}</strong></div>
+                  <div className="text-slate-300 text-[11px]">Acc No: <strong className="text-cyan-300 font-bold">{paymentAccounts.telebirr.accountNumber}</strong></div>
                 </div>
               </div>
             </div>

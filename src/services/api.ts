@@ -1545,6 +1545,42 @@ export const resolveReportAPI = async (id: number, resolutionNote: string, statu
 // PLATFORM SETTINGS APIS
 // ==========================================
 
+export interface PaymentAccountsConfig {
+  cbe: {
+    accountNumber: string;
+    accountName: string;
+  };
+  telebirr: {
+    accountNumber: string;
+    accountName: string;
+  };
+}
+
+export const fetchPaymentAccountsAPI = async (): Promise<PaymentAccountsConfig> => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/settings/payment_accounts/`, {
+      headers: getAuthHeaders()
+    });
+    if (res.ok) {
+      const data = await res.json();
+      return {
+        cbe: {
+          accountNumber: data.cbe?.account_number || '1000723053718',
+          accountName: data.cbe?.account_name || 'Beiment Melese'
+        },
+        telebirr: {
+          accountNumber: data.telebirr?.account_number || '+251963659350',
+          accountName: data.telebirr?.account_name || 'Beiment Melese'
+        }
+      };
+    }
+  } catch (e) {}
+  return {
+    cbe: { accountNumber: '1000723053718', accountName: 'Beiment Melese' },
+    telebirr: { accountNumber: '+251963659350', accountName: 'Beiment Melese' }
+  };
+};
+
 export const fetchPlatformSettingsAPI = async (): Promise<PlatformSetting[]> => {
   try {
     const res = await fetch(`${API_BASE_URL}/settings/`, {

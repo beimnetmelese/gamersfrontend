@@ -287,6 +287,19 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
     });
   };
 
+  const getSetting = (key: string, fallback: string = '') => {
+    return settingValues[key] ?? settingValues[key.toUpperCase()] ?? settingValues[key.toLowerCase()] ?? fallback;
+  };
+
+  const setSetting = (key: string, value: string) => {
+    setSettingValues(prev => ({
+      ...prev,
+      [key]: value,
+      [key.toUpperCase()]: value,
+      [key.toLowerCase()]: value
+    }));
+  };
+
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     setStatusMsg('');
@@ -1665,6 +1678,91 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
                   onChange={e => setSettingValues(prev => ({ ...prev, platform_announcement: e.target.value }))}
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-white font-sans focus:border-purple-500 focus:outline-none"
                 />
+              </div>
+            </div>
+
+            {/* OFFICIAL DEPOSIT & PAYMENT ACCOUNTS (CBE & TELEBIRR) */}
+            <div className="pt-4 border-t border-slate-800 space-y-4">
+              <div className="flex items-center gap-2">
+                <WalletCards className="w-5 h-5 text-amber-400" />
+                <h4 className="text-sm font-black text-white uppercase tracking-wider">
+                  Official Deposit Accounts (CBE & Telebirr)
+                </h4>
+              </div>
+              <p className="text-xs text-slate-400">
+                These bank numbers and names are displayed live to all users in the Wallet Deposit modal and sent by the Telegram Bot.
+              </p>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 p-4 rounded-2xl bg-slate-950/70 border border-slate-800/80">
+                {/* CBE SETTINGS */}
+                <div className="space-y-3 p-3.5 rounded-xl bg-purple-950/20 border border-purple-500/30">
+                  <div className="text-xs font-black text-purple-300 font-mono flex items-center gap-1.5 uppercase">
+                    🏦 Commercial Bank of Ethiopia (CBE)
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-mono text-slate-300">
+                      CBE Account Number *
+                    </label>
+                    <input
+                      type="text"
+                      value={getSetting('PAYMENT_CBE_ACCOUNT', '1000723053718')}
+                      onChange={e => setSetting('PAYMENT_CBE_ACCOUNT', e.target.value)}
+                      placeholder="e.g. 1000723053718"
+                      required
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white font-mono focus:border-purple-500 focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-mono text-slate-300">
+                      CBE Account Holder Name *
+                    </label>
+                    <input
+                      type="text"
+                      value={getSetting('PAYMENT_CBE_ACCOUNT_NAME', 'Beiment Melese')}
+                      onChange={e => setSetting('PAYMENT_CBE_ACCOUNT_NAME', e.target.value)}
+                      placeholder="e.g. Beiment Melese"
+                      required
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:border-purple-500 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                {/* TELEBIRR SETTINGS */}
+                <div className="space-y-3 p-3.5 rounded-xl bg-cyan-950/20 border border-cyan-500/30">
+                  <div className="text-xs font-black text-cyan-300 font-mono flex items-center gap-1.5 uppercase">
+                    📱 Telebirr Mobile Money
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-mono text-slate-300">
+                      Telebirr Phone / Account Number *
+                    </label>
+                    <input
+                      type="text"
+                      value={getSetting('PAYMENT_TELEBIRR_ACCOUNT', '+251963659350')}
+                      onChange={e => setSetting('PAYMENT_TELEBIRR_ACCOUNT', e.target.value)}
+                      placeholder="e.g. +251963659350 or 0911223344"
+                      required
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white font-mono focus:border-cyan-500 focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-mono text-slate-300">
+                      Telebirr Account Holder Name *
+                    </label>
+                    <input
+                      type="text"
+                      value={getSetting('PAYMENT_TELEBIRR_ACCOUNT_NAME', 'Beiment Melese')}
+                      onChange={e => setSetting('PAYMENT_TELEBIRR_ACCOUNT_NAME', e.target.value)}
+                      placeholder="e.g. Beiment Melese"
+                      required
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:border-cyan-500 focus:outline-none"
+                    />
+                  </div>
+                </div>
               </div>
             </div>
 
