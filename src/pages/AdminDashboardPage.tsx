@@ -1901,21 +1901,21 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
                 {platformAnalytics?.users.dailyActiveUsers || platformAnalytics?.users.active || 0}
               </div>
               <div className="text-[10px] text-slate-500 font-mono truncate">
-                In selected period
+                Unique logged-in users
               </div>
             </div>
 
             {/* Card 6: Daily Game Players */}
             <div className="glass-card p-4 border border-amber-500/30 space-y-2">
               <div className="flex items-center justify-between text-[10px] font-mono font-bold text-slate-400 uppercase">
-                <span>Game Players</span>
+                <span>Game Plays</span>
                 <Trophy className="w-4 h-4 text-amber-400" />
               </div>
               <div className="text-xl sm:text-2xl font-black font-mono text-amber-400">
                 {platformAnalytics?.users.dailyGamePlayers || 0}
               </div>
               <div className="text-[10px] text-slate-500 font-mono truncate">
-                Unique participants
+                Total game entries
               </div>
             </div>
           </div>
