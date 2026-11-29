@@ -393,13 +393,43 @@ export const WalletModal: React.FC<WalletModalProps> = ({
                 </button>
               </div>
 
-              {/* Helper Warning Text */}
-              <div className="p-3 bg-amber-950/40 border border-amber-500/30 rounded-xl text-[11px] text-amber-300 leading-relaxed font-sans">
-                ⚠️ <strong>Important Note:</strong> Select the exact bank you transferred from. Entering a valid Transaction ID with the wrong bank selected will cause verification to fail.
+              {/* Step-by-Step Receipt Instructions */}
+              <div className="p-3.5 bg-slate-950/90 border border-slate-800 rounded-2xl space-y-2 text-xs font-sans">
+                <div className="flex items-center gap-2 font-bold text-slate-200">
+                  <span className="w-5 h-5 rounded-full bg-purple-600/30 text-purple-300 border border-purple-500/40 flex items-center justify-center text-[11px] font-mono font-black">ℹ️</span>
+                  <span>How to verify your deposit instantly:</span>
+                </div>
+                <ol className="list-decimal list-inside space-y-1.5 text-slate-300 text-[11px] leading-relaxed">
+                  <li>Transfer the desired amount to our official {bankChoice === 'cbe' ? 'CBE account' : 'Telebirr account'} listed above.</li>
+                  <li>When you receive the confirmation SMS from {bankChoice === 'cbe' ? 'CBE' : 'Telebirr'}, <strong>copy the receipt link (URL)</strong> inside the message.</li>
+                  <li>Paste the entire link (or the ID) into the Reference box below — no need to type tedious IDs!</li>
+                </ol>
+                <div className="p-2.5 bg-slate-900/90 rounded-xl border border-slate-800/80 space-y-1 text-[11px]">
+                  <span className="text-slate-400 block font-mono">Example receipt link for {bankChoice === 'cbe' ? 'CBE' : 'Telebirr'}:</span>
+                  <div className="font-mono text-cyan-300 break-all select-all font-semibold bg-slate-950 px-2 py-1 rounded border border-slate-800">
+                    {bankChoice === 'cbe' 
+                      ? 'https://mbreciept.cbe.com.et/v2-hfHCxOariKerRxDNGmX6'
+                      : 'https://transactioninfo.ethiotelecom.et/receipt/DKR0PJFRLI'}
+                  </div>
+                </div>
+                <div className="pt-1 flex items-center justify-between text-[11px] border-t border-slate-800/60">
+                  <span className="text-slate-400">Prefer manual verification? Send screenshot to:</span>
+                  <a
+                    href="https://t.me/AddisGigs1"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-cyan-400 hover:text-cyan-300 font-bold hover:underline inline-flex items-center gap-1"
+                  >
+                    <span>@AddisGigs1</span>
+                    <svg className="w-3 h-3 fill-current" viewBox="0 0 24 24">
+                      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z" />
+                    </svg>
+                  </a>
+                </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 text-xs pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs pt-1">
               <div className="space-y-1">
                 <label className="text-slate-400 font-semibold">2. Transferred Amount (ETB):</label>
                 <input
@@ -413,14 +443,14 @@ export const WalletModal: React.FC<WalletModalProps> = ({
               </div>
 
               <div className="space-y-1">
-                <label className="text-slate-400 font-semibold">3. Transaction ID / Reference Number:</label>
+                <label className="text-slate-400 font-semibold">3. Receipt Link or Reference Number:</label>
                 <input
                   type="text"
                   required
                   value={txId}
                   onChange={(e) => setTxId(e.target.value)}
-                  placeholder={bankChoice === 'cbe' ? 'e.g. FT26251VNGGM' : 'e.g. DI91KG3JZN'}
-                  className="w-full h-10 bg-slate-900 border border-slate-700 rounded-lg px-3 text-slate-200 font-mono text-sm focus:outline-none focus:border-cyan-500"
+                  placeholder={bankChoice === 'cbe' ? 'Paste CBE receipt URL or ID...' : 'Paste Telebirr receipt URL or ID...'}
+                  className="w-full h-10 bg-slate-900 border border-slate-700 rounded-lg px-3 text-slate-200 font-mono text-xs focus:outline-none focus:border-cyan-500 placeholder-slate-600"
                 />
               </div>
             </div>
