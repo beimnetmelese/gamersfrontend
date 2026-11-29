@@ -701,9 +701,13 @@ export const submitWithdrawalRequestAPI = async (data: { withdrawalMethod: strin
 
 // --- ADMIN MANAGEMENT APIS ---
 
-export const fetchAdminDepositsAPI = async (statusFilter: string = 'ALL'): Promise<PaymentSubmission[]> => {
+export const fetchAdminDepositsAPI = async (statusFilter: string = 'ALL', startDate?: string, endDate?: string): Promise<PaymentSubmission[]> => {
   try {
-    const query = statusFilter && statusFilter !== 'ALL' ? `?status=${statusFilter}` : '';
+    const params = new URLSearchParams();
+    if (statusFilter && statusFilter !== 'ALL') params.set('status', statusFilter);
+    if (startDate) params.set('start_date', startDate);
+    if (endDate) params.set('end_date', endDate);
+    const query = params.toString() ? `?${params.toString()}` : '';
     const res = await fetch(`${API_BASE_URL}/payments/${query}`, {
       headers: getAuthHeaders()
     });
@@ -818,9 +822,14 @@ export const bulkDeleteAdminDepositLogsAPI = async (ids?: number[], status?: str
   }
 };
 
-export const fetchAdminWithdrawalsAPI = async (statusFilter: string = 'PENDING'): Promise<WithdrawalRequest[]> => {
+export const fetchAdminWithdrawalsAPI = async (statusFilter: string = 'PENDING', startDate?: string, endDate?: string): Promise<WithdrawalRequest[]> => {
   try {
-    const res = await fetch(`${API_BASE_URL}/withdrawals/?status=${statusFilter}`, {
+    const params = new URLSearchParams();
+    if (statusFilter && statusFilter !== 'ALL') params.set('status', statusFilter);
+    if (startDate) params.set('start_date', startDate);
+    if (endDate) params.set('end_date', endDate);
+    const query = params.toString() ? `?${params.toString()}` : '';
+    const res = await fetch(`${API_BASE_URL}/withdrawals/${query}`, {
       headers: getAuthHeaders()
     });
     if (res.ok) {

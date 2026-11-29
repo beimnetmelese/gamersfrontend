@@ -166,10 +166,10 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
   };
 
   const loadAdminData = async () => {
-    const depList = await fetchAdminDepositsAPI(paymentFilter);
+    const depList = await fetchAdminDepositsAPI(paymentFilter, analyticsStartDate, analyticsEndDate);
     setPayments(depList);
 
-    const wdList = await fetchAdminWithdrawalsAPI(withdrawalFilter);
+    const wdList = await fetchAdminWithdrawalsAPI(withdrawalFilter, analyticsStartDate, analyticsEndDate);
     setWithdrawals(wdList);
 
     const usrList = await fetchAdminUsersAPI();
@@ -592,10 +592,10 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
       </div>
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-slate-800 pb-2">
+      <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none border-b border-slate-800 -mx-4 px-4 sm:mx-0 sm:px-0">
         <button
           onClick={() => setActiveTab('games')}
-          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
             activeTab === 'games'
               ? 'bg-purple-600 text-white shadow-md shadow-purple-600/30 font-extrabold'
               : 'bg-slate-900 text-slate-400 hover:text-slate-200'
@@ -605,7 +605,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
         </button>
         <button
           onClick={() => setActiveTab('products')}
-          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
             activeTab === 'products'
               ? 'bg-purple-600 text-white shadow-md shadow-purple-600/30 font-extrabold'
               : 'bg-slate-900 text-slate-400 hover:text-slate-200'
@@ -615,7 +615,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
         </button>
         <button
           onClick={() => setActiveTab('payments')}
-          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
             activeTab === 'payments'
               ? 'bg-purple-600 text-white shadow-md shadow-purple-600/30 font-extrabold'
               : 'bg-slate-900 text-slate-400 hover:text-slate-200'
@@ -625,7 +625,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
         </button>
         <button
           onClick={() => setActiveTab('withdrawals')}
-          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
             activeTab === 'withdrawals'
               ? 'bg-purple-600 text-white shadow-md shadow-purple-600/30 font-extrabold'
               : 'bg-slate-900 text-slate-400 hover:text-slate-200'
@@ -635,7 +635,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
         </button>
         <button
           onClick={() => setActiveTab('sellers')}
-          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
             activeTab === 'sellers'
               ? 'bg-purple-600 text-white shadow-md shadow-purple-600/30 font-extrabold'
               : 'bg-slate-900 text-slate-400 hover:text-slate-200'
@@ -645,7 +645,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
         </button>
         <button
           onClick={() => setActiveTab('users')}
-          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
             activeTab === 'users'
               ? 'bg-purple-600 text-white shadow-md shadow-purple-600/30 font-extrabold'
               : 'bg-slate-900 text-slate-400 hover:text-slate-200'
@@ -655,7 +655,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
         </button>
         <button
           onClick={() => setActiveTab('moderation')}
-          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
             activeTab === 'moderation'
               ? 'bg-purple-600 text-white shadow-md shadow-purple-600/30 font-extrabold'
               : 'bg-slate-900 text-slate-400 hover:text-slate-200'
@@ -665,7 +665,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
         </button>
         <button
           onClick={() => setActiveTab('settings')}
-          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
             activeTab === 'settings'
               ? 'bg-purple-600 text-white shadow-md shadow-purple-600/30 font-extrabold'
               : 'bg-slate-900 text-slate-400 hover:text-slate-200'
@@ -675,7 +675,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
         </button>
         <button
           onClick={() => setActiveTab('analytics')}
-          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
             activeTab === 'analytics'
               ? 'bg-purple-600 text-white shadow-md shadow-purple-600/30 font-extrabold'
               : 'bg-slate-900 text-slate-400 hover:text-slate-200'
@@ -685,7 +685,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
         </button>
         <button
           onClick={() => setActiveTab('expenses')}
-          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
             activeTab === 'expenses'
               ? 'bg-purple-600 text-white shadow-md shadow-purple-600/30 font-extrabold'
               : 'bg-slate-900 text-slate-400 hover:text-slate-200'
@@ -710,7 +710,8 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
             </div>
 
             <div className="glass-panel overflow-hidden border border-amber-500/30 rounded-2xl">
-              <table className="w-full text-left text-xs text-slate-300">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[700px] text-left text-xs text-slate-300">
                 <thead className="bg-slate-900/90 text-amber-400 uppercase font-mono border-b border-slate-800">
                   <tr>
                     <th className="p-3">Pending Post / Product</th>
@@ -770,6 +771,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
               </table>
             </div>
           </div>
+          </div>
 
           <div className="space-y-3 pt-4 border-t border-slate-800">
             <div className="flex items-center justify-between">
@@ -780,37 +782,39 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
             </div>
 
             <div className="glass-panel overflow-hidden border border-cyan-500/30 rounded-2xl">
-              <table className="w-full text-left text-xs text-slate-300">
-                <thead className="bg-slate-900/90 text-cyan-400 uppercase font-mono border-b border-slate-800">
-                  <tr>
-                    <th className="p-3">Challenge Title</th>
-                    <th className="p-3">Seller</th>
-                    <th className="p-3">Engine Type</th>
-                    <th className="p-3">Entry Fee</th>
-                    <th className="p-3">Participants</th>
-                    <th className="p-3 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/60 font-mono">
-                  {games.filter(g => g.status === 'ACTIVE').map((g) => (
-                    <tr key={g.id} className="hover:bg-slate-900/40">
-                      <td className="p-3 font-sans font-bold text-slate-100">{g.title}</td>
-                      <td className="p-3 text-slate-400">{g.sellerName}</td>
-                      <td className="p-3 text-cyan-400 font-bold">{g.gameType}</td>
-                      <td className="p-3 text-emerald-400 font-bold">{g.entryFee} ETB</td>
-                      <td className="p-3 text-slate-200">{g.participantsCount} / {g.maxParticipants}</td>
-                      <td className="p-3 text-right">
-                        <button
-                          onClick={() => onResolveGame(g.id)}
-                          className="px-4 py-2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-black rounded-xl text-xs shadow-lg uppercase"
-                        >
-                          Trigger Winner Draw 🎲
-                        </button>
-                      </td>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[700px] text-left text-xs text-slate-300">
+                  <thead className="bg-slate-900/90 text-cyan-400 uppercase font-mono border-b border-slate-800">
+                    <tr>
+                      <th className="p-3">Challenge Title</th>
+                      <th className="p-3">Seller</th>
+                      <th className="p-3">Engine Type</th>
+                      <th className="p-3">Entry Fee</th>
+                      <th className="p-3">Participants</th>
+                      <th className="p-3 text-right">Action</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60 font-mono">
+                    {games.filter(g => g.status === 'ACTIVE').map((g) => (
+                      <tr key={g.id} className="hover:bg-slate-900/40">
+                        <td className="p-3 font-sans font-bold text-slate-100">{g.title}</td>
+                        <td className="p-3 text-slate-400">{g.sellerName}</td>
+                        <td className="p-3 text-cyan-400 font-bold">{g.gameType}</td>
+                        <td className="p-3 text-emerald-400 font-bold">{g.entryFee} ETB</td>
+                        <td className="p-3 text-slate-200">{g.participantsCount} / {g.maxParticipants}</td>
+                        <td className="p-3 text-right">
+                          <button
+                            onClick={() => onResolveGame(g.id)}
+                            className="px-4 py-2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-black rounded-xl text-xs shadow-lg uppercase"
+                          >
+                            Trigger Winner Draw 🎲
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         </div>
@@ -819,7 +823,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
       {/* Tab 2: Payment Verification Audit Dashboard */}
       {activeTab === 'payments' && (
         <div className="space-y-5">
-          {/* Header & Quick-Filter Bar */}
+          {/* Header */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <h3 className="font-extrabold text-xl text-slate-100 flex items-center gap-2">
@@ -827,44 +831,9 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
               </h3>
               <p className="text-xs text-slate-400 font-mono">Real-time Automated Receipt Audit Logs, Manual Overrides & Maintenance</p>
             </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800 text-[11px] font-mono">
-                {[
-                  { label: 'All', val: 'ALL' },
-                  { label: 'Succeeded (Approved)', val: 'APPROVED' },
-                  { label: 'Failed (Rejected)', val: 'REJECTED' },
-                  { label: 'Pending', val: 'PENDING' }
-                ].map(tab => (
-                  <button
-                    key={tab.val}
-                    onClick={() => {
-                      setPaymentFilter(tab.val);
-                      fetchAdminDepositsAPI(tab.val).then(list => setPayments(list));
-                    }}
-                    className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
-                      paymentFilter === tab.val
-                        ? 'bg-purple-600 text-white font-extrabold shadow'
-                        : 'text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-
-              {payments.length > 0 && (
-                <button
-                  onClick={handleBulkDeleteLogs}
-                  className="px-3 py-1.5 bg-rose-950/60 hover:bg-rose-900 border border-rose-600/40 text-rose-300 font-bold rounded-xl text-xs flex items-center gap-1 transition-all"
-                >
-                  <X className="w-3.5 h-3.5" /> Clear Filtered Logs
-                </button>
-              )}
-            </div>
           </div>
 
-          {/* Manual Wallet Credit Card */}
+          {/* Manual Wallet Credit Card - POSITIONED ON TOP */}
           <div className="p-5 rounded-2xl border border-purple-500/30 bg-gradient-to-br from-slate-900 via-slate-950 to-purple-950/20 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
               <div>
@@ -967,9 +936,113 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
             </form>
           </div>
 
+          {/* Quick-Filter & Date Navigation Bar (Positioned under Manual Credit) */}
+          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 p-3 bg-slate-900/80 border border-slate-800 rounded-2xl">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex bg-slate-950 p-1 rounded-xl border border-slate-800 text-[11px] font-mono">
+                {[
+                  { label: 'All', val: 'ALL' },
+                  { label: 'Succeeded (Approved)', val: 'APPROVED' },
+                  { label: 'Failed (Rejected)', val: 'REJECTED' },
+                  { label: 'Pending', val: 'PENDING' }
+                ].map(tab => (
+                  <button
+                    key={tab.val}
+                    onClick={() => {
+                      setPaymentFilter(tab.val);
+                      fetchAdminDepositsAPI(tab.val, analyticsStartDate, analyticsEndDate).then(list => setPayments(list));
+                    }}
+                    className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
+                      paymentFilter === tab.val
+                        ? 'bg-purple-600 text-white font-extrabold shadow'
+                        : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              {payments.length > 0 && (
+                <button
+                  onClick={handleBulkDeleteLogs}
+                  className="px-3 py-1.5 bg-rose-950/60 hover:bg-rose-900 border border-rose-600/40 text-rose-300 font-bold rounded-xl text-xs flex items-center gap-1 transition-all"
+                >
+                  <X className="w-3.5 h-3.5" /> Clear Filtered Logs
+                </button>
+              )}
+            </div>
+
+            {/* Date Range Selector for Deposits */}
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <div className="flex gap-1 p-1 bg-slate-950 rounded-xl border border-slate-800">
+                {[
+                  { label: '1D', key: '1d', days: 0 },
+                  { label: '1W', key: '1w', days: 6 },
+                  { label: '1M', key: '1m', days: 29 },
+                  { label: '1Y', key: '1y', days: 364 },
+                  { label: 'Custom', key: 'custom', days: -1 },
+                ].map(preset => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => {
+                      setSelectedDatePreset(preset.key as any);
+                      let sDate = analyticsStartDate;
+                      let eDate = analyticsEndDate;
+                      if (preset.key !== 'custom') {
+                        const date = new Date();
+                        if (preset.days > 0) date.setDate(date.getDate() - preset.days);
+                        sDate = date.toISOString().slice(0, 10);
+                        eDate = new Date().toISOString().slice(0, 10);
+                        setAnalyticsStartDate(sDate);
+                        setAnalyticsEndDate(eDate);
+                      }
+                      fetchAdminDepositsAPI(paymentFilter, sDate, eDate).then(list => setPayments(list));
+                    }}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
+                      selectedDatePreset === preset.key
+                        ? 'bg-purple-600 text-white font-extrabold shadow'
+                        : 'text-slate-400 hover:text-purple-300'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+
+              {selectedDatePreset === 'custom' && (
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="date"
+                    value={analyticsStartDate}
+                    max={analyticsEndDate}
+                    onChange={e => {
+                      setAnalyticsStartDate(e.target.value);
+                      fetchAdminDepositsAPI(paymentFilter, e.target.value, analyticsEndDate).then(list => setPayments(list));
+                    }}
+                    className="bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-xs text-slate-200"
+                  />
+                  <span className="text-slate-500 font-mono">-</span>
+                  <input
+                    type="date"
+                    value={analyticsEndDate}
+                    min={analyticsStartDate}
+                    onChange={e => {
+                      setAnalyticsEndDate(e.target.value);
+                      fetchAdminDepositsAPI(paymentFilter, analyticsStartDate, e.target.value).then(list => setPayments(list));
+                    }}
+                    className="bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-xs text-slate-200"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+
           {/* Verification Request Table */}
           <div className="glass-panel overflow-hidden border border-slate-800 rounded-2xl">
-            <table className="w-full text-left text-xs text-slate-300">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[700px] text-left text-xs text-slate-300">
               <thead className="bg-slate-900/90 text-slate-400 uppercase font-mono border-b border-slate-800">
                 <tr>
                   <th className="p-3">User Profile</th>
@@ -1064,6 +1137,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
                 )}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
       )}
@@ -1071,25 +1145,72 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
       {/* Tab 3: Withdrawals */}
       {activeTab === 'withdrawals' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="font-extrabold text-lg text-slate-100">User Withdrawal Payout Requests</h3>
-            <div className="flex gap-1 text-[11px]">
-              {(['PENDING', 'APPROVED', 'REJECTED'] as const).map(st => (
-                <button
-                  key={st}
-                  onClick={() => setWithdrawalFilter(st)}
-                  className={`px-3 py-1 rounded-lg font-bold uppercase transition-all ${
-                    withdrawalFilter === st ? 'bg-purple-600 text-white font-extrabold' : 'bg-slate-900 text-slate-400'
-                  }`}
-                >
-                  {st}
-                </button>
-              ))}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-3 bg-slate-900/80 border border-slate-800 rounded-2xl">
+            <div>
+              <h3 className="font-extrabold text-lg text-slate-100">User Withdrawal Payout Requests</h3>
+              <p className="text-xs text-slate-400">Review and disburse user winnings and wallet withdrawals.</p>
+            </div>
+            
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex gap-1 text-[11px] bg-slate-950 p-1 rounded-xl border border-slate-800">
+                {(['PENDING', 'APPROVED', 'REJECTED'] as const).map(st => (
+                  <button
+                    key={st}
+                    onClick={() => {
+                      setWithdrawalFilter(st);
+                      fetchAdminWithdrawalsAPI(st, analyticsStartDate, analyticsEndDate).then(list => setWithdrawals(list));
+                    }}
+                    className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-all ${
+                      withdrawalFilter === st ? 'bg-purple-600 text-white font-extrabold shadow' : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {st}
+                  </button>
+                ))}
+              </div>
+
+              {/* Date Presets for Withdrawals */}
+              <div className="flex gap-1 p-1 bg-slate-950 rounded-xl border border-slate-800 text-xs">
+                {[
+                  { label: '1D', key: '1d', days: 0 },
+                  { label: '1W', key: '1w', days: 6 },
+                  { label: '1M', key: '1m', days: 29 },
+                  { label: '1Y', key: '1y', days: 364 },
+                  { label: 'Custom', key: 'custom', days: -1 },
+                ].map(preset => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => {
+                      setSelectedDatePreset(preset.key as any);
+                      let sDate = analyticsStartDate;
+                      let eDate = analyticsEndDate;
+                      if (preset.key !== 'custom') {
+                        const date = new Date();
+                        if (preset.days > 0) date.setDate(date.getDate() - preset.days);
+                        sDate = date.toISOString().slice(0, 10);
+                        eDate = new Date().toISOString().slice(0, 10);
+                        setAnalyticsStartDate(sDate);
+                        setAnalyticsEndDate(eDate);
+                      }
+                      fetchAdminWithdrawalsAPI(withdrawalFilter, sDate, eDate).then(list => setWithdrawals(list));
+                    }}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
+                      selectedDatePreset === preset.key
+                        ? 'bg-purple-600 text-white font-extrabold shadow'
+                        : 'text-slate-400 hover:text-purple-300'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
           <div className="glass-panel overflow-hidden border border-slate-800 rounded-2xl">
-            <table className="w-full text-left text-xs text-slate-300">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[700px] text-left text-xs text-slate-300">
               <thead className="bg-slate-900/90 text-slate-400 uppercase font-mono border-b border-slate-800">
                 <tr>
                   <th className="p-3">User</th>
@@ -1146,6 +1267,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
                 )}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
       )}
@@ -1159,7 +1281,8 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
           </h3>
 
           <div className="glass-panel overflow-hidden border border-purple-500/30 rounded-2xl">
-            <table className="w-full text-left text-xs text-slate-300">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[700px] text-left text-xs text-slate-300">
               <thead className="bg-slate-900/90 text-purple-300 uppercase font-mono border-b border-slate-800">
                 <tr>
                   <th className="p-3">User Applicant</th>
@@ -1204,6 +1327,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
                 )}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
       )}
@@ -1222,7 +1346,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
             {(userSearch || userRoleFilter !== 'ALL' || userStatusFilter !== 'ALL') && <button onClick={() => { setUserSearch(''); setUserRoleFilter('ALL'); setUserStatusFilter('ALL'); }} className="px-3 py-2 text-xs font-bold text-cyan-300 hover:bg-cyan-950 rounded-xl">Clear filters</button>}
           </div>
           <div className="glass-panel overflow-hidden border border-slate-800 rounded-2xl">
-            <div className="overflow-x-auto"><table className="w-full text-left text-xs text-slate-300">
+            <div className="overflow-x-auto"><table className="w-full min-w-[700px] text-left text-xs text-slate-300">
               <thead className="bg-slate-900/90 text-slate-400 uppercase font-mono border-b border-slate-800">
                 <tr>
                   <th className="p-3">Username</th>
@@ -1348,7 +1472,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
           </div>
 
           <div className="glass-card overflow-x-auto border border-slate-800/80 rounded-2xl">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[700px] text-left text-xs">
               <thead className="bg-slate-900/80 text-slate-400 uppercase font-mono border-b border-slate-800">
                 <tr>
                   <th className="p-3">Product</th>
@@ -1479,7 +1603,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
           </div>
 
           <div className="glass-card overflow-x-auto border border-slate-800/80 rounded-2xl">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[700px] text-left text-xs">
               <thead className="bg-slate-900/80 text-slate-400 uppercase font-mono border-b border-slate-800">
                 <tr>
                   <th className="p-3">Target</th>
@@ -2048,11 +2172,50 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
               </div>
             </div>
 
-            <div className="px-5 py-3 bg-slate-950/80 border border-rose-500/40 rounded-2xl text-right">
-              <span className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block">Total Period Expenses</span>
-              <span className="text-2xl font-black font-mono text-rose-400">
-                {formatEtb(expenses.reduce((sum, e) => sum + parseFloat(String(e.amount)), 0))}
-              </span>
+            <div className="flex flex-wrap items-center gap-3">
+              {/* Date Presets for Expenses */}
+              <div className="flex gap-1 p-1 bg-slate-950 rounded-xl border border-slate-800 text-xs">
+                {[
+                  { label: '1D', key: '1d', days: 0 },
+                  { label: '1W', key: '1w', days: 6 },
+                  { label: '1M', key: '1m', days: 29 },
+                  { label: '1Y', key: '1y', days: 364 },
+                  { label: 'Custom', key: 'custom', days: -1 },
+                ].map(preset => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => {
+                      setSelectedDatePreset(preset.key as any);
+                      let sDate = analyticsStartDate;
+                      let eDate = analyticsEndDate;
+                      if (preset.key !== 'custom') {
+                        const date = new Date();
+                        if (preset.days > 0) date.setDate(date.getDate() - preset.days);
+                        sDate = date.toISOString().slice(0, 10);
+                        eDate = new Date().toISOString().slice(0, 10);
+                        setAnalyticsStartDate(sDate);
+                        setAnalyticsEndDate(eDate);
+                      }
+                      fetchExpensesAPI(sDate, eDate).then(exp => setExpenses(exp));
+                    }}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
+                      selectedDatePreset === preset.key
+                        ? 'bg-rose-600 text-white font-extrabold shadow'
+                        : 'text-slate-400 hover:text-rose-300'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="px-5 py-3 bg-slate-950/80 border border-rose-500/40 rounded-2xl text-right">
+                <span className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block">Total Period Expenses</span>
+                <span className="text-2xl font-black font-mono text-rose-400">
+                  {formatEtb(expenses.reduce((sum, e) => sum + parseFloat(String(e.amount)), 0))}
+                </span>
+              </div>
             </div>
           </div>
 
@@ -2159,7 +2322,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full min-w-[700px] text-left text-xs">
                 <thead className="bg-slate-900/80 text-slate-400 uppercase font-mono border-b border-slate-800">
                   <tr>
                     <th className="p-3">Title / Description</th>
