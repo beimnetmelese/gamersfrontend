@@ -1878,9 +1878,14 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
                 <span>Net Profit</span>
                 <TrendingUp className="w-4 h-4 text-purple-400" />
               </div>
-              <div className={`text-xl sm:text-2xl font-black font-mono ${((platformAnalytics?.financials.netProfitEtb || 0) >= 0) ? 'text-purple-300' : 'text-rose-400'}`}>
-                {formatEtb(platformAnalytics?.financials.netProfitEtb || 0)}
-              </div>
+              {(() => {
+                const netProfit = (platformAnalytics?.financials.grossRevenueEtb || 0) - (platformAnalytics?.financials.totalExpensesEtb || 0) - (platformAnalytics?.financials.refundsEtb || 0);
+                return (
+                  <div className={`text-xl sm:text-2xl font-black font-mono ${netProfit >= 0 ? 'text-purple-300' : 'text-rose-400'}`}>
+                    {formatEtb(netProfit)}
+                  </div>
+                );
+              })()}
               <div className="text-[10px] text-slate-500 font-mono truncate">
                 Gross minus expenses
               </div>
