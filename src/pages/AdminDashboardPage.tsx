@@ -24,7 +24,8 @@ import {
   fetchAdminReportsAPI, resolveReportAPI,
   fetchPlatformSettingsAPI, updatePlatformSettingsAPI,
   banUserAPI, unbanUserAPI, fetchAdminPlatformAnalyticsAPI,
-  fetchExpensesAPI, createExpenseAPI, deleteExpenseAPI
+  fetchExpensesAPI, createExpenseAPI, deleteExpenseAPI,
+  adminManualWalletCreditAPI
 } from '../services/api';
 
 interface AdminDashboardProps {
@@ -113,6 +114,56 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
   useEffect(() => {
     loadAdminData();
   }, [analyticsStartDate, analyticsEndDate, selectedDatePreset]);
+
+  // Manual Wallet Credit State
+  const [manualTgId, setManualTgId] = useState('');
+  const [manualBank, setManualBank] = useState('CBE');
+  const [manualTxId, setManualTxId] = useState('');
+  const [manualAmount, setManualAmount] = useState('');
+  const [manualNote, setManualNote] = useState('');
+  const [manualCreditLoading, setManualCreditLoading] = useState(false);
+  const [manualCreditMsg, setManualCreditMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const handleManualCredit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!manualTgId.trim() || !manualTxId.trim() || !manualAmount.trim()) {
+      setManualCreditMsg({ type: 'error', text: 'Please fill in Telegram ID, Transaction ID, and Amount.' });
+      return;
+    }
+    const amt = parseFloat(manualAmount);
+    if (isNaN(amt) || amt <= 0) {
+      setManualCreditMsg({ type: 'error', text: 'Please enter a valid positive credit amount.' });
+      return;
+    }
+
+    setManualCreditLoading(true);
+    setManualCreditMsg(null);
+    try {
+      const res = await adminManualWalletCreditAPI({
+        telegramId: manualTgId.trim(),
+        bank: manualBank,
+        transactionId: manualTxId.trim(),
+        amount: amt,
+        adminNote: manualNote.trim()
+      });
+
+      if (res.success) {
+        setManualCreditMsg({ type: 'success', text: res.message });
+        setManualTgId('');
+        setManualTxId('');
+        setManualAmount('');
+        setManualNote('');
+        loadAdminData();
+        fetchAdminPlatformAnalyticsAPI(analyticsStartDate, analyticsEndDate, selectedDatePreset).then(an => setPlatformAnalytics(an));
+      } else {
+        setManualCreditMsg({ type: 'error', text: res.message });
+      }
+    } catch (err: any) {
+      setManualCreditMsg({ type: 'error', text: err.message || 'Error processing manual credit.' });
+    } finally {
+      setManualCreditLoading(false);
+    }
+  };
 
   const loadAdminData = async () => {
     const depList = await fetchAdminDepositsAPI(paymentFilter);
@@ -798,6 +849,109 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
                 </button>
               )}
             </div>
+          </div>
+
+          {/* Manual Wallet Credit Card */}
+          <div className="p-5 rounded-2xl border border-purple-500/30 bg-gradient-to-br from-slate-900 via-slate-950 to-purple-950/20 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
+              <div>
+                <h4 className="font-black text-base text-white flex items-center gap-2">
+                  <WalletCards className="w-5 h-5 text-purple-400" /> Manual Wallet Credit by Telegram ID
+                </h4>
+                <p className="text-xs text-slate-400">
+                  Directly credit a user's wallet when automatic deposit verification isn't used. Strictly checks Transaction ID to prevent reuse.
+                </p>
+              </div>
+              <span className="text-[10px] font-mono font-bold px-2.5 py-1 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 self-start sm:self-auto">
+                Anti-Fraud Idempotent
+              </span>
+            </div>
+
+            {manualCreditMsg && (
+              <div className={`p-3 rounded-xl text-xs font-medium border flex items-center justify-between ${
+                manualCreditMsg.type === 'success'
+                  ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300'
+                  : 'bg-rose-950/40 border-rose-500/40 text-rose-300'
+              }`}>
+                <span>{manualCreditMsg.text}</span>
+                <button onClick={() => setManualCreditMsg(null)} className="text-slate-400 hover:text-white ml-2">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+
+            <form onSubmit={handleManualCredit} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+              <div>
+                <label className="block text-[11px] font-mono text-slate-400 mb-1">
+                  Telegram ID or Username *
+                </label>
+                <input
+                  type="text"
+                  value={manualTgId}
+                  onChange={(e) => setManualTgId(e.target.value)}
+                  placeholder="e.g. 1166925225 or @username"
+                  required
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-purple-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-mono text-slate-400 mb-1">
+                  Bank / Gateway *
+                </label>
+                <select
+                  value={manualBank}
+                  onChange={(e) => setManualBank(e.target.value)}
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-purple-500"
+                >
+                  <option value="CBE">Commercial Bank of Ethiopia (CBE)</option>
+                  <option value="TELEBIRR">Telebirr</option>
+                  <option value="BOA">Bank of Abyssinia (BOA)</option>
+                  <option value="AWASH">Awash Bank</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-mono text-slate-400 mb-1">
+                  Transaction ID / Ref *
+                </label>
+                <input
+                  type="text"
+                  value={manualTxId}
+                  onChange={(e) => setManualTxId(e.target.value)}
+                  placeholder="e.g. FT24098192"
+                  required
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-mono placeholder-slate-600 focus:outline-none focus:border-purple-500 uppercase"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-mono text-slate-400 mb-1">
+                  Amount (ETB) *
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="1"
+                  value={manualAmount}
+                  onChange={(e) => setManualAmount(e.target.value)}
+                  placeholder="e.g. 250"
+                  required
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-emerald-400 font-mono placeholder-slate-600 focus:outline-none focus:border-purple-500 font-bold"
+                />
+              </div>
+
+              <div>
+                <button
+                  type="submit"
+                  disabled={manualCreditLoading}
+                  className="w-full py-2 px-4 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs shadow-md shadow-purple-600/30 flex items-center justify-center gap-1.5 transition-all active:scale-95 disabled:opacity-50"
+                >
+                  <PlusCircle className="w-4 h-4" />
+                  <span>{manualCreditLoading ? 'Crediting...' : 'Credit Wallet'}</span>
+                </button>
+              </div>
+            </form>
           </div>
 
           {/* Verification Request Table */}

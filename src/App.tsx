@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
-import type { Role, Game, Wallet, User } from './types';
-import { fetchGames, fetchWallet, resolveGameAPI, createGameAPI, updateGameAPI, logoutUserAPI, fetchUserProfileAPI, telegramAuthAPI, API_BASE_URL } from './services/api';
+import type { Role, Game, Wallet, User, UserBadge } from './types';
+import { fetchGames, fetchWallet, resolveGameAPI, createGameAPI, updateGameAPI, logoutUserAPI, fetchUserProfileAPI, telegramAuthAPI, fetchUserBadgesAPI, API_BASE_URL } from './services/api';
 import { initTelegramSDK, getTelegramAuthPayload, type TelegramAuthPayload } from './services/telegramService';
-import { Trophy, AlertTriangle, Home, Search, Plus, ShieldAlert, User as UserIcon } from 'lucide-react';
+import { Trophy, AlertTriangle, Home, Search, Plus, ShieldAlert, User as UserIcon, Award } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { WalletModal } from './components/WalletModal';
 import { HomePage } from './pages/HomePage';
@@ -12,7 +12,9 @@ import { GameDetailPage } from './pages/GameDetailPage';
 import { UserDashboardPage } from './pages/UserDashboardPage';
 import { SellerDashboardPage } from './pages/SellerDashboardPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
+import { BadgesPage } from './pages/BadgesPage';
 import { WinnerRevealModal } from './components/WinnerRevealModal';
+import { BadgeUnlockModal } from './components/BadgeUnlockModal';
 import { FloatingToastBanner } from './components/FloatingToastBanner';
 
 export function App() {
@@ -29,6 +31,9 @@ export function App() {
   const [isWalletOpen, setIsWalletOpen] = useState(false);
   const [sellerApplicationRequest, setSellerApplicationRequest] = useState(0);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  // Badge Unlock Celebration Modal State
+  const [unlockedBadgeModal, setUnlockedBadgeModal] = useState<UserBadge | null>(null);
 
   // Winner Reveal modal state
   const [resolvedWinnerModal, setResolvedWinnerModal] = useState<{
@@ -53,6 +58,32 @@ export function App() {
     return null;
   };
 
+  const checkNewBadges = async () => {
+    try {
+      const token = localStorage.getItem('allin_auth_token');
+      if (!token) return;
+      const data = await fetchUserBadgesAPI();
+      if (!data || !data.badges) return;
+
+      const seenRaw = localStorage.getItem('allin_seen_badges');
+      const seenKeys: string[] = seenRaw ? JSON.parse(seenRaw) : [];
+
+      // Find any newly earned badge not yet celebrated
+      const newlyEarned = data.badges.find(b => b.earned && !seenKeys.includes(b.key));
+
+      if (newlyEarned) {
+        const allEarnedKeys = data.badges.filter(b => b.earned).map(b => b.key);
+        localStorage.setItem('allin_seen_badges', JSON.stringify(allEarnedKeys));
+        setUnlockedBadgeModal(newlyEarned);
+      } else {
+        const allEarnedKeys = data.badges.filter(b => b.earned).map(b => b.key);
+        localStorage.setItem('allin_seen_badges', JSON.stringify(allEarnedKeys));
+      }
+    } catch (e) {
+      console.warn('Failed to check badges:', e);
+    }
+  };
+
   const loadInitialData = async () => {
     try {
       const loadedGames = await fetchGames();
@@ -66,6 +97,7 @@ export function App() {
         }
         const loadedWallet = await fetchWallet();
         setWallet(loadedWallet);
+        await checkNewBadges();
       }
     } catch (e) {
       console.warn('Failed to refresh data:', e);
@@ -363,6 +395,15 @@ export function App() {
           />
         )}
 
+        {activeTab === 'badges' && (
+          <BadgesPage
+            onExploreGames={() => {
+              setActiveTab('explore');
+              setSelectedGame(null);
+            }}
+          />
+        )}
+
       </main>
 
       {/* Mobile Bottom Navigation Bar (Essential for Telegram Mini App) */}
@@ -380,6 +421,13 @@ export function App() {
         >
           <Search className="w-4 h-4" />
           <span>Explore</span>
+        </button>
+        <button
+          onClick={() => { setActiveTab('badges'); setSelectedGame(null); }}
+          className={`flex flex-col items-center gap-1 transition-colors ${activeTab === 'badges' ? 'text-amber-400 font-black' : 'text-slate-400'}`}
+        >
+          <Award className="w-4 h-4" />
+          <span>Badges</span>
         </button>
         {currentRole === 'ADMIN' && (
           <button
@@ -418,6 +466,19 @@ export function App() {
           wallet={wallet}
           onClose={() => setIsWalletOpen(false)}
           onRefreshWallet={loadInitialData}
+        />
+      )}
+
+      {/* Badge Unlock Celebration Modal */}
+      {unlockedBadgeModal && (
+        <BadgeUnlockModal
+          badge={unlockedBadgeModal}
+          onClose={() => setUnlockedBadgeModal(null)}
+          onViewBadges={() => {
+            setUnlockedBadgeModal(null);
+            setActiveTab('badges');
+            setSelectedGame(null);
+          }}
         />
       )}
 

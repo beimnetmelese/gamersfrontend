@@ -1766,4 +1766,45 @@ export const deleteExpenseAPI = async (id: number): Promise<{ success: boolean; 
   }
 };
 
+export const adminManualWalletCreditAPI = async (payload: {
+  telegramId: string;
+  bank: string;
+  transactionId: string;
+  amount: number;
+  adminNote?: string;
+}): Promise<{ success: boolean; message: string; newBalance?: number; transactionId?: string }> => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/wallets/manual_credit/`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({
+        telegram_id: payload.telegramId,
+        bank: payload.bank,
+        transaction_id: payload.transactionId,
+        amount: payload.amount,
+        admin_note: payload.adminNote || ''
+      })
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      return {
+        success: true,
+        message: data.message || 'Wallet successfully credited!',
+        newBalance: data.new_balance,
+        transactionId: data.transaction_id
+      };
+    }
+    return {
+      success: false,
+      message: data.error || data.detail || 'Failed to credit user wallet.'
+    };
+  } catch (err: any) {
+    return {
+      success: false,
+      message: err.message || 'Network error processing manual wallet credit.'
+    };
+  }
+};
+
+
 
