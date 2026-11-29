@@ -15,14 +15,14 @@ import { ProductModal } from '../components/ProductModal';
 import { InsufficientFundsModal } from '../components/InsufficientFundsModal';
 import { EntrySuccessModal } from '../components/EntrySuccessModal';
 import { ConfirmPaymentModal } from '../components/ConfirmPaymentModal';
-import { joinGameAPI, fetchGameStatistics, deductWalletBalance, incrementGameViewsAPI } from '../services/api';
+import { joinGameAPI, fetchGameStatistics, incrementGameViewsAPI } from '../services/api';
 
 interface GameDetailPageProps {
   game: Game;
   onBack: () => void;
   walletBalance: number;
   onRefreshWallet: () => void;
-  onDeductWallet?: (amount: number) => number;
+  onDeductWallet?: (amount: number, overrideBal?: number) => number;
   onOpenWallet: () => void;
   onUpdateGame?: (updatedGame: Game) => void;
 }
@@ -252,8 +252,8 @@ export const GameDetailPage: React.FC<GameDetailPageProps> = ({
     setIsSubmitting(false);
     if (res.success) {
       setIsTimerPaid(true);
-      if (onDeductWallet) onDeductWallet(game.entryFee);
-      else deductWalletBalance(game.entryFee);
+      if (onDeductWallet) onDeductWallet(game.entryFee, res.remaining_balance);
+      else if (typeof res.remaining_balance === 'number') localStorage.setItem('allin_wallet_balance', res.remaining_balance.toString());
       onRefreshWallet();
       setStatusAlert({ type: 'success', text: `✓ Entry Fee Paid (${game.entryFee} ETB)! Timer unlocked for 1 attempt.` });
       return true;
@@ -375,7 +375,9 @@ export const GameDetailPage: React.FC<GameDetailPageProps> = ({
     setIsSubmitting(false);
 
     if (res.success) {
-      const newBal = onDeductWallet ? onDeductWallet(game.entryFee) : deductWalletBalance(game.entryFee);
+      const newBal = onDeductWallet
+        ? onDeductWallet(game.entryFee, res.remaining_balance)
+        : (typeof res.remaining_balance === 'number' ? res.remaining_balance : Math.max(0, walletBalance - game.entryFee));
       onRefreshWallet();
 
       if (!game.participants) game.participants = [];

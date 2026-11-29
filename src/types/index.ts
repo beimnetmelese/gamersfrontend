@@ -297,6 +297,8 @@ export interface WalletTransaction {
   referenceId: string;
   note: string;
   createdAt: string;
+  rejectionReason?: string;
+  withdrawalStatus?: string;
 }
 
 export interface Wallet {
@@ -444,6 +446,8 @@ export interface AdminPlatformAnalytics {
     total: number;
     active: number;
     active30d: number;
+    dailyActiveUsers?: number;
+    dailyGamePlayers?: number;
     banned: number;
     verifiedSellers: number;
     pendingSellers: number;
@@ -476,6 +480,8 @@ export interface AdminPlatformAnalytics {
     rejectedWithdrawalsCount: number;
     platformVolumeEtb: number;
     grossRevenueEtb: number;
+    totalExpensesEtb?: number;
+    netRevenueEtb?: number;
     refundsEtb: number;
     commissionPercent: number;
     commissionEtb: number;
@@ -515,6 +521,17 @@ export interface AdminPlatformAnalytics {
   };
   popularGameTypes: Array<{ type: string; games: number; participants: number }>;
   popularProducts: Array<{ id: number; title: string; category: string; games: number; participants: number }>;
+}
+
+export interface PlatformExpense {
+  id: number;
+  title: string;
+  category: 'SERVER' | 'MARKETING' | 'PRIZE' | 'PAYMENT_FEES' | 'SALARY' | 'LEGAL' | 'OTHER';
+  amount: number;
+  expense_date: string;
+  notes?: string;
+  created_by_username?: string;
+  created_at?: string;
 }
 
 export interface AnalyticsSummary {

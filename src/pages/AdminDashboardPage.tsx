@@ -2,12 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X, Check, ShieldAlert, Users, Store, Package, Flag, Settings,
-  BarChart3, TrendingUp, Activity, DollarSign, UserRound,
-  CalendarDays, RefreshCw, Trophy, Search, Eye, WalletCards
+  TrendingUp, Activity, DollarSign,
+  Trophy, Search, Eye, WalletCards,
+  Receipt, PlusCircle, Trash2
 } from 'lucide-react';
 import type {
   Game, PaymentSubmission, WithdrawalRequest, UserAdminRecord,
-  Product, Report, AdminPlatformAnalytics, AdminUserDetails
+  Product, Report, AdminPlatformAnalytics, AdminUserDetails,
+  PlatformExpense
 } from '../types';
 import { IconShield } from '../components/Icons';
 import { AdminActionReasonModal } from '../components/AdminActionReasonModal';
@@ -21,7 +23,8 @@ import {
   fetchProductsAPI, approveProductAPI, rejectProductAPI,
   fetchAdminReportsAPI, resolveReportAPI,
   fetchPlatformSettingsAPI, updatePlatformSettingsAPI,
-  banUserAPI, unbanUserAPI, fetchAdminPlatformAnalyticsAPI
+  banUserAPI, unbanUserAPI, fetchAdminPlatformAnalyticsAPI,
+  fetchExpensesAPI, createExpenseAPI, deleteExpenseAPI
 } from '../services/api';
 
 interface AdminDashboardProps {
@@ -33,34 +36,13 @@ interface AdminDashboardProps {
 
 const formatEtb = (value: number) => `ETB ${value.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
 
-const MiniTrendChart: React.FC<{
-  data: Array<{ date: string; value: number }>;
-  color: string;
-  fill: string;
-}> = ({ data, color, fill }) => {
-  const max = Math.max(...data.map(point => point.value), 1);
-  const points = data.map((point, index) => {
-    const x = data.length > 1 ? (index / (data.length - 1)) * 100 : 50;
-    const y = 96 - (point.value / max) * 82;
-    return `${x},${y}`;
-  }).join(' ');
-  const areaPoints = `0,100 ${points} 100,100`;
-
-  return (
-    <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="w-full h-28 overflow-visible">
-      <polygon points={areaPoints} fill={fill} opacity="0.35" />
-      <polyline points={points} fill="none" stroke={color} strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-};
-
 export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
   games,
   onApproveGame,
   onRejectGame,
   onResolveGame,
 }) => {
-  const [activeTab, setActiveTab] = useState<'games' | 'payments' | 'withdrawals' | 'users' | 'sellers' | 'products' | 'moderation' | 'settings' | 'analytics'>('games');
+  const [activeTab, setActiveTab] = useState<'games' | 'payments' | 'withdrawals' | 'users' | 'sellers' | 'products' | 'moderation' | 'settings' | 'analytics' | 'expenses'>('analytics');
   const [rejectingGame, setRejectingGame] = useState<Game | null>(null);
   const [rejectionReasonInput, setRejectionReasonInput] = useState('');
   const [previewProofUrl, setPreviewProofUrl] = useState<string | null>(null);
@@ -102,12 +84,24 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
   const [reportFilter, setReportFilter] = useState<'ALL' | 'PENDING' | 'RESOLVED' | 'DISMISSED'>('PENDING');
   const [settingValues, setSettingValues] = useState<Record<string, string>>({});
   const [platformAnalytics, setPlatformAnalytics] = useState<AdminPlatformAnalytics | null>(null);
+  
+  // Date Presets & Filters
+  const [selectedDatePreset, setSelectedDatePreset] = useState<'1d' | '1w' | '1m' | '1y' | 'custom'>('1m');
   const [analyticsStartDate, setAnalyticsStartDate] = useState(() => {
     const date = new Date();
     date.setDate(date.getDate() - 29);
     return date.toISOString().slice(0, 10);
   });
   const [analyticsEndDate, setAnalyticsEndDate] = useState(() => new Date().toISOString().slice(0, 10));
+
+  // Platform Expenses Management
+  const [expenses, setExpenses] = useState<PlatformExpense[]>([]);
+  const [newExpenseTitle, setNewExpenseTitle] = useState('');
+  const [newExpenseAmount, setNewExpenseAmount] = useState('');
+  const [newExpenseCategory, setNewExpenseCategory] = useState<'SERVER' | 'MARKETING' | 'PRIZE' | 'PAYMENT_FEES' | 'SALARY' | 'LEGAL' | 'OTHER'>('SERVER');
+  const [newExpenseDate, setNewExpenseDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [newExpenseNotes, setNewExpenseNotes] = useState('');
+  const [isSubmittingExpense, setIsSubmittingExpense] = useState(false);
 
   const [paymentFilter, setPaymentFilter] = useState<string>('ALL');
   const [withdrawalFilter, setWithdrawalFilter] = useState<'PENDING' | 'APPROVED' | 'REJECTED'>('PENDING');
@@ -118,7 +112,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
 
   useEffect(() => {
     loadAdminData();
-  }, [analyticsStartDate, analyticsEndDate]);
+  }, [analyticsStartDate, analyticsEndDate, selectedDatePreset]);
 
   const loadAdminData = async () => {
     const depList = await fetchAdminDepositsAPI(paymentFilter);
@@ -140,7 +134,47 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
       st.forEach(item => { map[item.key] = item.value; });
       setSettingValues(map);
     });
-    fetchAdminPlatformAnalyticsAPI(analyticsStartDate, analyticsEndDate).then(an => setPlatformAnalytics(an));
+    fetchExpensesAPI(analyticsStartDate, analyticsEndDate).then(exp => setExpenses(exp));
+    fetchAdminPlatformAnalyticsAPI(analyticsStartDate, analyticsEndDate, selectedDatePreset).then(an => setPlatformAnalytics(an));
+  };
+
+  const handleCreateExpense = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const amt = parseFloat(newExpenseAmount);
+    if (!newExpenseTitle.trim() || !amt || amt <= 0) {
+      setErrorMsg('Please enter a valid expense title and amount in ETB.');
+      return;
+    }
+    setIsSubmittingExpense(true);
+    const res = await createExpenseAPI({
+      title: newExpenseTitle.trim(),
+      category: newExpenseCategory,
+      amount: amt,
+      expense_date: newExpenseDate,
+      notes: newExpenseNotes.trim()
+    });
+    setIsSubmittingExpense(false);
+    if (res.success) {
+      setStatusMsg(res.message);
+      setNewExpenseTitle('');
+      setNewExpenseAmount('');
+      setNewExpenseNotes('');
+      fetchExpensesAPI(analyticsStartDate, analyticsEndDate).then(exp => setExpenses(exp));
+      fetchAdminPlatformAnalyticsAPI(analyticsStartDate, analyticsEndDate, selectedDatePreset).then(an => setPlatformAnalytics(an));
+    } else {
+      setErrorMsg(res.message);
+    }
+  };
+
+  const handleDeleteExpense = async (id: number) => {
+    const res = await deleteExpenseAPI(id);
+    if (res.success) {
+      setStatusMsg(res.message);
+      fetchExpensesAPI(analyticsStartDate, analyticsEndDate).then(exp => setExpenses(exp));
+      fetchAdminPlatformAnalyticsAPI(analyticsStartDate, analyticsEndDate, selectedDatePreset).then(an => setPlatformAnalytics(an));
+    } else {
+      setErrorMsg(res.message);
+    }
   };
 
   const handleApproveProduct = async (id: number) => {
@@ -513,7 +547,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
               : 'bg-slate-900 text-slate-400 hover:text-slate-200'
           }`}
         >
-          Products Queue ({products.filter(p => p.approvalStatus === 'PENDING').length})
+          Products Queue ({products.filter(p => p.approvalStatus === 'PENDING' && !['bewnet', 'kun', 'admin', 'addisgigs'].some(adm => (p.sellerName || '').toLowerCase().includes(adm))).length})
         </button>
         <button
           onClick={() => setActiveTab('payments')}
@@ -585,6 +619,16 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
         >
           Platform Analytics
         </button>
+        <button
+          onClick={() => setActiveTab('expenses')}
+          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+            activeTab === 'expenses'
+              ? 'bg-purple-600 text-white shadow-md shadow-purple-600/30 font-extrabold'
+              : 'bg-slate-900 text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          Expenses Tracker ({expenses.length})
+        </button>
       </div>
 
       {/* Tab 1: Games */}
@@ -597,7 +641,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
                 Pending Seller Posts Queue
               </h3>
               <span className="text-xs bg-amber-950 text-amber-300 border border-amber-800 px-3 py-1 rounded-full font-mono font-bold">
-                {games.filter(g => g.status === 'PENDING_APPROVAL').length} Pending Review
+                {games.filter(g => g.status === 'PENDING_APPROVAL' && !['bewnet', 'kun', 'admin', 'addisgigs'].some(adm => (g.sellerName || '').toLowerCase().includes(adm))).length} Pending Review
               </span>
             </div>
 
@@ -614,14 +658,14 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/60 font-mono">
-                  {games.filter(g => g.status === 'PENDING_APPROVAL').length === 0 ? (
+                  {games.filter(g => g.status === 'PENDING_APPROVAL' && !['bewnet', 'kun', 'admin', 'addisgigs'].some(adm => (g.sellerName || '').toLowerCase().includes(adm))).length === 0 ? (
                     <tr>
                       <td colSpan={6} className="p-6 text-center text-slate-400 font-sans">
                         No pending seller posts waiting for approval.
                       </td>
                     </tr>
                   ) : (
-                    games.filter(g => g.status === 'PENDING_APPROVAL').map((g) => (
+                    games.filter(g => g.status === 'PENDING_APPROVAL' && !['bewnet', 'kun', 'admin', 'addisgigs'].some(adm => (g.sellerName || '').toLowerCase().includes(adm))).map((g) => (
                       <tr key={g.id} className="hover:bg-slate-900/40">
                         <td className="p-3 font-sans font-bold text-slate-100 flex items-center gap-3">
                           <img
@@ -1150,7 +1194,13 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
               </thead>
               <tbody className="divide-y divide-slate-800/60 font-mono">
                 {products
-                  .filter(p => productFilter === 'ALL' || p.approvalStatus === productFilter)
+                  .filter(p => {
+                    const matches = productFilter === 'ALL' || p.approvalStatus === productFilter;
+                    if (p.approvalStatus === 'PENDING' && ['bewnet', 'kun', 'admin', 'addisgigs'].some(adm => (p.sellerName || '').toLowerCase().includes(adm))) {
+                      return false;
+                    }
+                    return matches;
+                  })
                   .map(p => (
                     <tr key={p.id} className="hover:bg-slate-900/40">
                       <td className="p-3">
@@ -1479,133 +1529,433 @@ export const AdminDashboardPage: React.FC<AdminDashboardProps> = ({
       {/* 9. REAL PLATFORM ANALYTICS */}
       {activeTab === 'analytics' && (
         <div className="space-y-6">
-          <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4 p-4 bg-slate-900/80 border border-emerald-500/20 rounded-2xl">
+          {/* Date Range Selector */}
+          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 p-4 bg-slate-900/80 border border-emerald-500/20 rounded-2xl">
             <div>
-              <div className="text-[10px] text-emerald-300 font-mono font-bold uppercase tracking-widest">Financial reporting period</div>
-              <p className="text-xs text-slate-500 mt-1">All money metrics below are recalculated for the selected dates. Wallet balances are current snapshots.</p>
+              <div className="text-[10px] text-emerald-300 font-mono font-bold uppercase tracking-widest">Analytics Reporting Filter</div>
+              <p className="text-xs text-slate-400 mt-1">Filter revenue, expenses, liquidity, and participant activity by timeframe.</p>
             </div>
-            <div className="flex flex-wrap items-end gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <div className="flex gap-1 p-1 bg-slate-950 rounded-xl border border-slate-800">
                 {[
-                  { label: '7D', days: 6 },
-                  { label: '30D', days: 29 },
-                  { label: '90D', days: 89 },
-                  { label: 'YTD', days: Math.max(new Date().getDate() - 1, 0) },
+                  { label: '1 Day', key: '1d', days: 0 },
+                  { label: '1 Week', key: '1w', days: 6 },
+                  { label: '1 Month', key: '1m', days: 29 },
+                  { label: '1 Year', key: '1y', days: 364 },
+                  { label: 'Custom', key: 'custom', days: -1 },
                 ].map(preset => (
                   <button
                     key={preset.label}
                     type="button"
                     onClick={() => {
-                      const date = new Date();
-                      if (preset.label === 'YTD') date.setMonth(0, 1);
-                      else date.setDate(date.getDate() - preset.days);
-                      setAnalyticsStartDate(date.toISOString().slice(0, 10));
-                      setAnalyticsEndDate(new Date().toISOString().slice(0, 10));
+                      setSelectedDatePreset(preset.key as any);
+                      if (preset.key !== 'custom') {
+                        const date = new Date();
+                        if (preset.days > 0) date.setDate(date.getDate() - preset.days);
+                        setAnalyticsStartDate(date.toISOString().slice(0, 10));
+                        setAnalyticsEndDate(new Date().toISOString().slice(0, 10));
+                      }
                     }}
-                    className="px-3 py-1.5 rounded-lg text-[10px] font-black text-slate-400 hover:text-emerald-300 hover:bg-emerald-500/10"
-                  >{preset.label}</button>
+                    className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all ${
+                      selectedDatePreset === preset.key
+                        ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
+                        : 'text-slate-400 hover:text-emerald-300 hover:bg-emerald-500/10'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
                 ))}
               </div>
-              <label className="text-[10px] text-slate-500 font-mono">From<input type="date" value={analyticsStartDate} max={analyticsEndDate} onChange={e => setAnalyticsStartDate(e.target.value)} className="block mt-1 bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200" /></label>
-              <label className="text-[10px] text-slate-500 font-mono">To<input type="date" value={analyticsEndDate} min={analyticsStartDate} onChange={e => setAnalyticsEndDate(e.target.value)} className="block mt-1 bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200" /></label>
-            </div>
-          </div>
-          <div className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-950 to-emerald-950/40 p-6 sm:p-8 rounded-3xl border border-emerald-500/25 shadow-2xl">
-            <div className="absolute right-8 top-6 opacity-10"><BarChart3 className="w-32 h-32 text-emerald-300" /></div>
-            <div className="relative space-y-2">
-              <div className="flex items-center gap-2 text-emerald-300 text-[11px] font-mono font-bold uppercase tracking-[0.2em]"><Activity className="w-4 h-4" /> Executive intelligence center</div>
-              <h3 className="text-2xl sm:text-3xl font-black text-white">Platform Analytics Command Center</h3>
-              <p className="max-w-2xl text-xs sm:text-sm text-slate-400">Live database-backed view of acquisition, marketplace activity, competition demand, cash movement, and platform economics for the selected reporting period.</p>
-              <div className="flex items-center gap-2 pt-2 text-[10px] text-slate-500 font-mono"><RefreshCw className="w-3.5 h-3.5 text-emerald-400" /> {platformAnalytics?.financials.periodStart || analyticsStartDate} to {platformAnalytics?.financials.periodEnd || analyticsEndDate}</div>
+
+              {selectedDatePreset === 'custom' && (
+                <div className="flex items-center gap-2 animate-fadeIn">
+                  <label className="text-[10px] text-slate-400 font-mono">From<input type="date" value={analyticsStartDate} max={analyticsEndDate} onChange={e => setAnalyticsStartDate(e.target.value)} className="block mt-0.5 bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1 text-xs text-slate-200" /></label>
+                  <label className="text-[10px] text-slate-400 font-mono">To<input type="date" value={analyticsEndDate} min={analyticsStartDate} onChange={e => setAnalyticsEndDate(e.target.value)} className="block mt-0.5 bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1 text-xs text-slate-200" /></label>
+                </div>
+              )}
             </div>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            {[
-              { label: 'Total Users', value: platformAnalytics?.users.total || users.length, detail: `${platformAnalytics?.users.active30d || 0} active in 30d`, icon: Users, color: 'text-cyan-300', border: 'border-cyan-500/30' },
-              { label: 'Verified Sellers', value: platformAnalytics?.users.verifiedSellers || 0, detail: `${platformAnalytics?.users.pendingSellers || 0} awaiting review`, icon: Store, color: 'text-purple-300', border: 'border-purple-500/30' },
-              { label: 'Game Entries', value: platformAnalytics?.competitions.totalEntries || 0, detail: `${platformAnalytics?.competitions.active || 0} active games`, icon: Trophy, color: 'text-amber-300', border: 'border-amber-500/30' },
-              { label: 'Gross Revenue', value: formatEtb(platformAnalytics?.financials.grossRevenueEtb || 0), detail: `${platformAnalytics?.financials.commissionPercent || 0}% commission rate`, icon: DollarSign, color: 'text-emerald-300', border: 'border-emerald-500/30' },
-            ].map(card => (
-              <div key={card.label} className={`glass-card p-4 border ${card.border} space-y-3`}>
-                <div className="flex items-center justify-between text-[10px] font-mono font-bold text-slate-500 uppercase"><span>{card.label}</span><card.icon className={`w-4 h-4 ${card.color}`} /></div>
-                <div className={`text-2xl sm:text-3xl font-black font-mono ${card.color}`}>{card.value}</div>
-                <div className="text-[10px] text-slate-400 font-mono">{card.detail}</div>
+          {/* Top 6 KPI Cards Matrix */}
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+            {/* Card 1: Gross Revenue */}
+            <div className="glass-card p-4 border border-emerald-500/30 space-y-2">
+              <div className="flex items-center justify-between text-[10px] font-mono font-bold text-slate-400 uppercase">
+                <span>Gross Revenue</span>
+                <DollarSign className="w-4 h-4 text-emerald-400" />
               </div>
-            ))}
+              <div className="text-xl sm:text-2xl font-black font-mono text-emerald-400">
+                {formatEtb(platformAnalytics?.financials.grossRevenueEtb || 0)}
+              </div>
+              <div className="text-[10px] text-slate-500 font-mono truncate">
+                {platformAnalytics?.competitions.totalEntries || 0} entries total
+              </div>
+            </div>
+
+            {/* Card 2: Wallet Liquidity */}
+            <div className="glass-card p-4 border border-cyan-500/30 space-y-2">
+              <div className="flex items-center justify-between text-[10px] font-mono font-bold text-slate-400 uppercase">
+                <span>Wallet Liquidity</span>
+                <WalletCards className="w-4 h-4 text-cyan-400" />
+              </div>
+              <div className="text-xl sm:text-2xl font-black font-mono text-cyan-400">
+                {formatEtb(platformAnalytics?.financials.walletBalanceEtb || 0)}
+              </div>
+              <div className="text-[10px] text-slate-500 font-mono truncate">
+                Avail: {formatEtb(platformAnalytics?.financials.availableWalletBalanceEtb || 0)}
+              </div>
+            </div>
+
+            {/* Card 3: Platform Expenses */}
+            <div className="glass-card p-4 border border-rose-500/30 space-y-2">
+              <div className="flex items-center justify-between text-[10px] font-mono font-bold text-slate-400 uppercase">
+                <span>Total Expenses</span>
+                <Receipt className="w-4 h-4 text-rose-400" />
+              </div>
+              <div className="text-xl sm:text-2xl font-black font-mono text-rose-400">
+                {formatEtb(platformAnalytics?.financials.totalExpensesEtb || 0)}
+              </div>
+              <div className="text-[10px] text-slate-500 font-mono truncate">
+                {expenses.length} logged expenses
+              </div>
+            </div>
+
+            {/* Card 4: Net Revenue / Profit */}
+            <div className="glass-card p-4 border border-purple-500/30 space-y-2">
+              <div className="flex items-center justify-between text-[10px] font-mono font-bold text-slate-400 uppercase">
+                <span>Net Profit</span>
+                <TrendingUp className="w-4 h-4 text-purple-400" />
+              </div>
+              <div className={`text-xl sm:text-2xl font-black font-mono ${((platformAnalytics?.financials.netProfitEtb || 0) >= 0) ? 'text-purple-300' : 'text-rose-400'}`}>
+                {formatEtb(platformAnalytics?.financials.netProfitEtb || 0)}
+              </div>
+              <div className="text-[10px] text-slate-500 font-mono truncate">
+                Gross minus expenses
+              </div>
+            </div>
+
+            {/* Card 5: Daily Active Users */}
+            <div className="glass-card p-4 border border-blue-500/30 space-y-2">
+              <div className="flex items-center justify-between text-[10px] font-mono font-bold text-slate-400 uppercase">
+                <span>Active Users</span>
+                <Users className="w-4 h-4 text-blue-400" />
+              </div>
+              <div className="text-xl sm:text-2xl font-black font-mono text-blue-400">
+                {platformAnalytics?.users.dailyActiveUsers || platformAnalytics?.users.active || 0}
+              </div>
+              <div className="text-[10px] text-slate-500 font-mono truncate">
+                In selected period
+              </div>
+            </div>
+
+            {/* Card 6: Daily Game Players */}
+            <div className="glass-card p-4 border border-amber-500/30 space-y-2">
+              <div className="flex items-center justify-between text-[10px] font-mono font-bold text-slate-400 uppercase">
+                <span>Game Players</span>
+                <Trophy className="w-4 h-4 text-amber-400" />
+              </div>
+              <div className="text-xl sm:text-2xl font-black font-mono text-amber-400">
+                {platformAnalytics?.users.dailyGamePlayers || 0}
+              </div>
+              <div className="text-[10px] text-slate-500 font-mono truncate">
+                Unique participants
+              </div>
+            </div>
           </div>
 
+          {/* Daily Participants & Revenue Trend */}
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
             <div className="xl:col-span-2 glass-card p-5 border border-slate-800 space-y-4">
-              <div className="flex items-start justify-between"><div><h4 className="font-black text-white flex items-center gap-2"><TrendingUp className="w-4 h-4 text-cyan-400" /> Acquisition & supply growth</h4><p className="text-[11px] text-slate-500 mt-1">Daily new records during the last 30 days</p></div><CalendarDays className="w-5 h-5 text-slate-600" /></div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {[
-                  { label: 'Users', data: platformAnalytics?.trends.users || [], color: '#22d3ee', fill: '#164e63' },
-                  { label: 'Sellers', data: platformAnalytics?.trends.sellers || [], color: '#c084fc', fill: '#581c87' },
-                  { label: 'Games', data: platformAnalytics?.trends.games || [], color: '#fbbf24', fill: '#78350f' },
-                ].map(trend => (
-                  <div key={trend.label} className="bg-slate-950/60 rounded-2xl border border-slate-800 p-3 space-y-2"><div className="flex justify-between text-xs"><span className="text-slate-300 font-bold">{trend.label}</span><span className="text-slate-500 font-mono">{trend.data.reduce((sum, point) => sum + point.value, 0)} new</span></div><MiniTrendChart data={trend.data} color={trend.color} fill={trend.fill} /><div className="flex justify-between text-[9px] text-slate-600 font-mono"><span>30 days ago</span><span>Today</span></div></div>
-                ))}
+              <div className="flex items-start justify-between">
+                <div>
+                  <h4 className="font-black text-white flex items-center gap-2">
+                    <Activity className="w-4 h-4 text-amber-400" />
+                    Daily Competition Entries & Revenue Demand
+                  </h4>
+                  <p className="text-[11px] text-slate-500 mt-1">Entries submitted and total revenue per day</p>
+                </div>
+                <span className="text-[10px] font-mono text-slate-500">{selectedDatePreset.toUpperCase()}</span>
               </div>
-            </div>
-
-            <div className="glass-card p-5 border border-slate-800 space-y-4">
-              <div><h4 className="font-black text-white flex items-center gap-2"><UserRound className="w-4 h-4 text-emerald-400" /> User health</h4><p className="text-[11px] text-slate-500 mt-1">Activity and 30-day return behavior</p></div>
-              <div className="flex items-end gap-3"><span className="text-5xl font-black font-mono text-emerald-300">{platformAnalytics?.users.retentionRate || 0}%</span><span className="pb-1 text-xs text-slate-500">retention rate</span></div>
-              <div className="h-3 rounded-full bg-slate-800 overflow-hidden"><div className="h-full bg-gradient-to-r from-emerald-500 to-cyan-400" style={{ width: `${Math.min(platformAnalytics?.users.retentionRate || 0, 100)}%` }} /></div>
-              <div className="space-y-2 text-xs font-mono"><div className="flex justify-between"><span className="text-slate-500">Active users (30d)</span><span className="text-emerald-300 font-bold">{platformAnalytics?.users.active30d || 0}</span></div><div className="flex justify-between"><span className="text-slate-500">Returning users</span><span className="text-cyan-300 font-bold">{platformAnalytics?.users.retainedUsers || 0}</span></div><div className="flex justify-between"><span className="text-slate-500">Eligible cohort</span><span className="text-slate-300 font-bold">{platformAnalytics?.users.retentionEligible || 0}</span></div></div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 xl:grid-cols-5 gap-5">
-            <div className="xl:col-span-3 glass-card p-5 border border-slate-800 space-y-4">
-              <div className="flex items-start justify-between"><div><h4 className="font-black text-white flex items-center gap-2"><Activity className="w-4 h-4 text-amber-400" /> Daily participants & revenue</h4><p className="text-[11px] text-slate-500 mt-1">Competition demand and game-entry value by day</p></div><span className="text-[10px] font-mono text-slate-500">30D</span></div>
               <div className="h-44 flex items-end gap-1 border-b border-slate-800 px-1">
                 {(platformAnalytics?.trends.dailyParticipants || []).map(day => {
                   const max = Math.max(...(platformAnalytics?.trends.dailyParticipants || []).map(item => item.participants), 1);
-                  return <div key={day.date} title={`${day.date}: ${day.participants} participants`} className="flex-1 min-w-[3px] bg-gradient-to-t from-amber-600 to-emerald-400 rounded-t-sm hover:opacity-80" style={{ height: `${Math.max((day.participants / max) * 100, day.participants ? 4 : 1)}%` }} />;
+                  return (
+                    <div
+                      key={day.date}
+                      title={`${day.date}: ${day.participants} participants • ${formatEtb(day.revenue)}`}
+                      className="flex-1 min-w-[3px] bg-gradient-to-t from-amber-600 to-emerald-400 rounded-t-sm hover:opacity-80 transition-all"
+                      style={{ height: `${Math.max((day.participants / max) * 100, day.participants ? 4 : 1)}%` }}
+                    />
+                  );
                 })}
               </div>
-              <div className="grid grid-cols-2 gap-3 text-xs font-mono"><div className="p-3 bg-slate-950/70 rounded-xl"><div className="text-slate-500">Period participants</div><div className="text-amber-300 text-xl font-black">{platformAnalytics?.competitions.totalEntries || 0}</div></div><div className="p-3 bg-slate-950/70 rounded-xl"><div className="text-slate-500">Period game revenue</div><div className="text-emerald-300 text-xl font-black">{formatEtb((platformAnalytics?.trends.dailyParticipants || []).reduce((sum, day) => sum + day.revenue, 0))}</div></div></div>
+              <div className="grid grid-cols-2 gap-3 text-xs font-mono">
+                <div className="p-3 bg-slate-950/70 rounded-xl">
+                  <div className="text-slate-500">Period Total Entries</div>
+                  <div className="text-amber-300 text-xl font-black">{platformAnalytics?.competitions.totalEntries || 0}</div>
+                </div>
+                <div className="p-3 bg-slate-950/70 rounded-xl">
+                  <div className="text-slate-500">Period Total Revenue</div>
+                  <div className="text-emerald-300 text-xl font-black">
+                    {formatEtb((platformAnalytics?.trends.dailyParticipants || []).reduce((sum, day) => sum + day.revenue, 0))}
+                  </div>
+                </div>
+              </div>
             </div>
-            <div className="xl:col-span-2 glass-card p-5 border border-slate-800 space-y-4"><div><h4 className="font-black text-white flex items-center gap-2"><DollarSign className="w-4 h-4 text-emerald-400" /> Financial control room</h4><p className="text-[11px] text-slate-500 mt-1">Approved, pending, rejected, and returned cash</p></div><div className="space-y-2 text-xs font-mono"><div className="flex justify-between p-2.5 bg-emerald-950/30 rounded-lg"><span className="text-slate-400">Deposits approved</span><span className="text-emerald-300 font-bold">{formatEtb(platformAnalytics?.financials.totalDepositsEtb || 0)}</span></div><div className="flex justify-between p-2.5 bg-rose-950/30 rounded-lg"><span className="text-slate-400">Withdrawals approved</span><span className="text-rose-300 font-bold">{formatEtb(platformAnalytics?.financials.totalWithdrawalsEtb || 0)}</span></div><div className="flex justify-between p-2.5 bg-amber-950/30 rounded-lg"><span className="text-slate-400">Refunds issued</span><span className="text-amber-300 font-bold">{formatEtb((platformAnalytics?.financials.refundsEtb || 0) + (platformAnalytics?.financials.refundedDepositsEtb || 0))}</span></div><div className="flex justify-between p-2.5 bg-cyan-950/30 rounded-lg"><span className="text-slate-400">Platform commission</span><span className="text-cyan-300 font-bold">{formatEtb(platformAnalytics?.financials.netCommissionEtb || 0)}</span></div></div><div className="grid grid-cols-2 gap-2 text-[10px] font-mono text-slate-500"><span>Pending deposits: <b className="text-amber-300">{platformAnalytics?.financials.pendingDepositsCount || 0}</b></span><span>Pending withdrawals: <b className="text-amber-300">{platformAnalytics?.financials.pendingWithdrawalsCount || 0}</b></span><span>Rejected deposits: <b className="text-rose-300">{platformAnalytics?.financials.rejectedDepositsCount || 0}</b></span><span>Rejected withdrawals: <b className="text-rose-300">{platformAnalytics?.financials.rejectedWithdrawalsCount || 0}</b></span></div></div>
+
+            {/* Financial Control Box */}
+            <div className="glass-card p-5 border border-slate-800 space-y-4">
+              <div>
+                <h4 className="font-black text-white flex items-center gap-2">
+                  <DollarSign className="w-4 h-4 text-emerald-400" />
+                  Financial Health & Cash Flow
+                </h4>
+                <p className="text-[11px] text-slate-500 mt-1">Inflow, Outflow, and Pending Exposure</p>
+              </div>
+              <div className="space-y-2 text-xs font-mono">
+                <div className="flex justify-between p-2.5 bg-emerald-950/30 rounded-lg">
+                  <span className="text-slate-400">Deposits Approved</span>
+                  <span className="text-emerald-300 font-bold">{formatEtb(platformAnalytics?.financials.totalDepositsEtb || 0)}</span>
+                </div>
+                <div className="flex justify-between p-2.5 bg-rose-950/30 rounded-lg">
+                  <span className="text-slate-400">Withdrawals Approved</span>
+                  <span className="text-rose-300 font-bold">{formatEtb(platformAnalytics?.financials.totalWithdrawalsEtb || 0)}</span>
+                </div>
+                <div className="flex justify-between p-2.5 bg-purple-950/30 rounded-lg">
+                  <span className="text-slate-400">Total Logged Expenses</span>
+                  <span className="text-purple-300 font-bold">{formatEtb(platformAnalytics?.financials.totalExpensesEtb || 0)}</span>
+                </div>
+                <div className="flex justify-between p-2.5 bg-cyan-950/30 rounded-lg">
+                  <span className="text-slate-400">Net Cash Flow</span>
+                  <span className={`font-bold ${(platformAnalytics?.financials.netCashFlowEtb || 0) >= 0 ? 'text-cyan-300' : 'text-rose-300'}`}>
+                    {formatEtb(platformAnalytics?.financials.netCashFlowEtb || 0)}
+                  </span>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-[10px] font-mono text-slate-500 pt-1">
+                <span>Pending Deposits: <b className="text-amber-300">{platformAnalytics?.financials.pendingDepositsCount || 0}</b></span>
+                <span>Pending Withdrawals: <b className="text-amber-300">{platformAnalytics?.financials.pendingWithdrawalsCount || 0}</b></span>
+              </div>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-            <div className="glass-card p-5 border border-emerald-500/25 space-y-3"><div className="flex justify-between text-[10px] text-slate-500 uppercase font-mono font-bold"><span>Current wallet liquidity</span><DollarSign className="w-4 h-4 text-emerald-400" /></div><div className="text-2xl font-black font-mono text-emerald-300">{formatEtb(platformAnalytics?.financials.walletBalanceEtb || 0)}</div><div className="space-y-1 text-[10px] font-mono"><div className="flex justify-between text-slate-500"><span>Available</span><b className="text-cyan-300">{formatEtb(platformAnalytics?.financials.availableWalletBalanceEtb || 0)}</b></div><div className="flex justify-between text-slate-500"><span>Reserved</span><b className="text-amber-300">{formatEtb(platformAnalytics?.financials.reservedWalletBalanceEtb || 0)}</b></div></div></div>
-            <div className="glass-card p-5 border border-cyan-500/25 space-y-3"><div className="flex justify-between text-[10px] text-slate-500 uppercase font-mono font-bold"><span>Net cash flow</span><Activity className="w-4 h-4 text-cyan-400" /></div><div className={`text-2xl font-black font-mono ${(platformAnalytics?.financials.netCashFlowEtb || 0) >= 0 ? 'text-cyan-300' : 'text-rose-300'}`}>{formatEtb(platformAnalytics?.financials.netCashFlowEtb || 0)}</div><div className="text-[10px] text-slate-500 font-mono">Approved deposits minus approved withdrawals</div></div>
-            <div className="glass-card p-5 border border-purple-500/25 space-y-3"><div className="flex justify-between text-[10px] text-slate-500 uppercase font-mono font-bold"><span>Net platform profit</span><TrendingUp className="w-4 h-4 text-purple-400" /></div><div className="text-2xl font-black font-mono text-purple-300">{formatEtb(platformAnalytics?.financials.netProfitEtb || 0)}</div><div className="text-[10px] text-slate-500 font-mono">Commission less refunds in period</div></div>
-            <div className="glass-card p-5 border border-amber-500/25 space-y-3"><div className="flex justify-between text-[10px] text-slate-500 uppercase font-mono font-bold"><span>Pending exposure</span><Activity className="w-4 h-4 text-amber-400" /></div><div className="text-2xl font-black font-mono text-amber-300">{formatEtb(platformAnalytics?.financials.pendingWithdrawalValueEtb || 0)}</div><div className="text-[10px] text-slate-500 font-mono">Reserved for pending withdrawals</div></div>
-          </div>
-
-          <div className="glass-card p-5 border border-emerald-500/30 bg-gradient-to-br from-slate-900 to-emerald-950/20 space-y-5">
-            <div><h4 className="font-black text-white flex items-center gap-2"><TrendingUp className="w-4 h-4 text-emerald-400" /> Profit bridge</h4><p className="text-[11px] text-slate-500 mt-1">How competition money becomes platform profit for the selected period</p></div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3"><div className="p-4 rounded-2xl bg-slate-950/70 border border-emerald-500/20"><div className="text-[10px] text-slate-500 uppercase font-mono">Gross platform profit</div><div className="text-3xl font-black font-mono text-emerald-300">{formatEtb(platformAnalytics?.financials.grossProfitEtb || 0)}</div><div className="text-[10px] text-slate-500 mt-1">{platformAnalytics?.financials.commissionPercent || 0}% of gross game-entry revenue</div></div><div className="p-4 rounded-2xl bg-slate-950/70 border border-amber-500/20"><div className="text-[10px] text-slate-500 uppercase font-mono">Less refunds</div><div className="text-3xl font-black font-mono text-amber-300">- {formatEtb(platformAnalytics?.financials.refundsEtb || 0)}</div><div className="text-[10px] text-slate-500 mt-1">{(platformAnalytics?.financials.refundRatePercent || 0).toFixed(2)}% refund rate on game volume</div></div><div className="p-4 rounded-2xl bg-slate-950/70 border border-cyan-500/20"><div className="text-[10px] text-slate-500 uppercase font-mono">Net platform profit</div><div className={`text-3xl font-black font-mono ${(platformAnalytics?.financials.netProfitEtb || 0) >= 0 ? 'text-cyan-300' : 'text-rose-300'}`}>{formatEtb(platformAnalytics?.financials.netProfitEtb || 0)}</div><div className="text-[10px] text-slate-500 mt-1">Before hosting, staff, tax, and payment-provider costs</div></div></div>
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-2 text-[10px] font-mono"><div className="p-3 bg-slate-950/60 rounded-xl"><div className="text-slate-500">Commission margin</div><b className="text-purple-300">{(platformAnalytics?.financials.commissionMarginPercent || 0).toFixed(2)}%</b></div><div className="p-3 bg-slate-950/60 rounded-xl"><div className="text-slate-500">Cash outflow</div><b className="text-rose-300">{formatEtb(platformAnalytics?.financials.cashOutflowEtb || 0)}</b></div><div className="p-3 bg-slate-950/60 rounded-xl"><div className="text-slate-500">Payout ratio</div><b className="text-amber-300">{(platformAnalytics?.financials.payoutRatioPercent || 0).toFixed(2)}%</b></div><div className="p-3 bg-slate-950/60 rounded-xl"><div className="text-slate-500">Deposit approval</div><b className="text-emerald-300">{(platformAnalytics?.financials.depositApprovalRatePercent || 0).toFixed(2)}%</b></div><div className="p-3 bg-slate-950/60 rounded-xl"><div className="text-slate-500">Post-payout liquidity</div><b className={`${(platformAnalytics?.financials.postWithdrawalLiquidityEtb || 0) >= 0 ? 'text-cyan-300' : 'text-rose-300'}`}>{formatEtb(platformAnalytics?.financials.postWithdrawalLiquidityEtb || 0)}</b></div></div>
-          </div>
-
+          {/* Popular Game Types */}
           <div className="glass-card p-5 border border-slate-800 space-y-4">
-            <div><h4 className="font-black text-white flex items-center gap-2"><DollarSign className="w-4 h-4 text-emerald-400" /> Unit economics & payout intelligence</h4><p className="text-[11px] text-slate-500 mt-1">Average transaction sizes and money distribution for the selected period</p></div>
-            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3 text-xs font-mono">
-              {[
-                ['Avg entry', formatEtb(platformAnalytics?.financials.averageEntryFeeEtb || 0), 'text-amber-300'],
-                ['Avg deposit', formatEtb(platformAnalytics?.financials.averageDepositEtb || 0), 'text-emerald-300'],
-                ['Avg withdrawal', formatEtb(platformAnalytics?.financials.averageWithdrawalEtb || 0), 'text-rose-300'],
-                ['Game entries', String(platformAnalytics?.financials.gameEntryCount || 0), 'text-cyan-300'],
-                ['Rewards paid', formatEtb(platformAnalytics?.financials.rewardPayoutsEtb || 0), 'text-purple-300'],
-                ['Gross profit', formatEtb(platformAnalytics?.financials.grossProfitEtb || 0), 'text-emerald-300'],
-                ['Net profit', formatEtb(platformAnalytics?.financials.netProfitEtb || 0), 'text-cyan-300'],
-                ['Commission', `${platformAnalytics?.financials.commissionPercent || 0}%`, 'text-purple-300'],
-              ].map(([label, value, color]) => <div key={label} className="p-3 bg-slate-950/70 rounded-xl border border-slate-800"><div className="text-[10px] text-slate-500 mb-1">{label}</div><div className={`font-black ${color}`}>{value}</div></div>)}
+            <div>
+              <h4 className="font-black text-white flex items-center gap-2">
+                <Trophy className="w-4 h-4 text-purple-400" />
+                Most Popular Competition Types
+              </h4>
+              <p className="text-[11px] text-slate-500 mt-1">Ranked by player engagement and participant submissions</p>
+            </div>
+            {(platformAnalytics?.popularGameTypes || []).length === 0 ? (
+              <p className="text-xs text-slate-500 py-4">No game participation recorded for this period.</p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {platformAnalytics?.popularGameTypes.map((item, index) => {
+                  const max = Math.max(...(platformAnalytics?.popularGameTypes || []).map(type => type.participants), 1);
+                  return (
+                    <div key={item.type} className="p-3 bg-slate-950/70 rounded-xl border border-slate-800 space-y-2">
+                      <div className="flex justify-between text-xs">
+                        <span className="text-slate-200 font-bold">{index + 1}. {item.type.replace(/_/g, ' ')}</span>
+                        <span className="text-purple-300 font-mono font-bold">{item.participants} entries</span>
+                      </div>
+                      <div className="h-2 bg-slate-800 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-gradient-to-r from-purple-600 to-cyan-400"
+                          style={{ width: `${(item.participants / max) * 100}%` }}
+                        />
+                      </div>
+                      <div className="text-[10px] text-slate-500 font-mono">{item.games} active/completed competitions</div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* 10. PLATFORM EXPENSES TRACKER TAB */}
+      {activeTab === 'expenses' && (
+        <div className="space-y-6 animate-fadeIn">
+          {/* Header & Expense Summary Banner */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 bg-gradient-to-r from-slate-900 via-rose-950/20 to-slate-900 border border-rose-500/30 rounded-3xl">
+            <div className="flex items-center gap-3">
+              <div className="p-3 bg-rose-950 rounded-2xl border border-rose-500/40 text-rose-400">
+                <Receipt className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="text-lg font-black text-white">Platform Expense Management</h3>
+                <p className="text-xs text-rose-300/80 font-mono">Track servers, marketing, prizes, & operating costs to calculate exact Net Profit</p>
+              </div>
+            </div>
+
+            <div className="px-5 py-3 bg-slate-950/80 border border-rose-500/40 rounded-2xl text-right">
+              <span className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block">Total Period Expenses</span>
+              <span className="text-2xl font-black font-mono text-rose-400">
+                {formatEtb(expenses.reduce((sum, e) => sum + parseFloat(String(e.amount)), 0))}
+              </span>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <div className="glass-card p-5 border border-slate-800 space-y-4"><div><h4 className="font-black text-white flex items-center gap-2"><Trophy className="w-4 h-4 text-purple-400" /> Most popular game types</h4><p className="text-[11px] text-slate-500 mt-1">Ranked by participant entries</p></div>{(platformAnalytics?.popularGameTypes || []).length === 0 ? <p className="text-xs text-slate-500 py-5">No game activity yet.</p> : <div className="space-y-3">{platformAnalytics?.popularGameTypes.map((item, index) => { const max = Math.max(...(platformAnalytics?.popularGameTypes || []).map(type => type.participants), 1); return <div key={item.type} className="space-y-1"><div className="flex justify-between text-xs"><span className="text-slate-200 font-bold">{index + 1}. {item.type.replace(/_/g, ' ')}</span><span className="text-purple-300 font-mono">{item.participants} entries</span></div><div className="h-2 bg-slate-800 rounded-full overflow-hidden"><div className="h-full bg-gradient-to-r from-purple-600 to-cyan-400" style={{ width: `${(item.participants / max) * 100}%` }} /></div><div className="text-[10px] text-slate-500 font-mono">{item.games} competitions</div></div>; })}</div>}</div>
-            <div className="glass-card p-5 border border-slate-800 space-y-4"><div><h4 className="font-black text-white flex items-center gap-2"><Package className="w-4 h-4 text-cyan-400" /> Most popular products</h4><p className="text-[11px] text-slate-500 mt-1">Products drawing the most competition demand</p></div>{(platformAnalytics?.popularProducts || []).length === 0 ? <p className="text-xs text-slate-500 py-5">No product activity yet.</p> : <div className="overflow-x-auto"><table className="w-full text-left text-xs"><thead className="text-[10px] text-slate-500 uppercase font-mono"><tr><th className="pb-2">Product</th><th className="pb-2 text-right">Games</th><th className="pb-2 text-right">Entries</th></tr></thead><tbody className="divide-y divide-slate-800/70">{platformAnalytics?.popularProducts.map(item => <tr key={item.id}><td className="py-3 pr-3"><div className="font-bold text-slate-200 truncate max-w-[230px]">{item.title}</div><div className="text-[10px] text-cyan-400 font-mono">{item.category}</div></td><td className="py-3 text-right text-purple-300 font-mono">{item.games}</td><td className="py-3 text-right text-amber-300 font-mono font-bold">{item.participants}</td></tr>)}</tbody></table></div>}</div>
+          {/* Add New Expense Form */}
+          <div className="glass-panel p-6 border border-slate-800 rounded-3xl space-y-4">
+            <h4 className="text-sm font-bold text-slate-200 flex items-center gap-2">
+              <PlusCircle className="w-4 h-4 text-emerald-400" />
+              Record New Platform Expense
+            </h4>
+
+            <form onSubmit={handleCreateExpense} className="space-y-4 text-xs font-sans">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                <div className="space-y-1 sm:col-span-2">
+                  <label className="text-slate-400 font-semibold">Expense Title / Description *</label>
+                  <input
+                    type="text"
+                    required
+                    value={newExpenseTitle}
+                    onChange={e => setNewExpenseTitle(e.target.value)}
+                    placeholder="e.g. VPS Cloud Server Hosting or Telegram Bot Ad Campaign"
+                    className="w-full h-10 bg-slate-950 border border-slate-800 rounded-xl px-3 text-slate-200 focus:outline-none focus:border-rose-500"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-slate-400 font-semibold">Category</label>
+                  <select
+                    value={newExpenseCategory}
+                    onChange={e => setNewExpenseCategory(e.target.value as any)}
+                    className="w-full h-10 bg-slate-950 border border-slate-800 rounded-xl px-3 text-slate-200 focus:outline-none focus:border-rose-500"
+                  >
+                    <option value="SERVER">Server & Hosting</option>
+                    <option value="MARKETING">Marketing & Ads</option>
+                    <option value="PRIZE">Prizes & Sourcing</option>
+                    <option value="PAYMENT_FEES">Payment Gateway & Bank Fees</option>
+                    <option value="SALARY">Operations & Salaries</option>
+                    <option value="LEGAL">Legal & Compliance</option>
+                    <option value="OTHER">Other Expenses</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-slate-400 font-semibold">Amount (ETB) *</label>
+                  <input
+                    type="number"
+                    min="1"
+                    step="0.01"
+                    required
+                    value={newExpenseAmount}
+                    onChange={e => setNewExpenseAmount(e.target.value)}
+                    placeholder="e.g. 1500"
+                    className="w-full h-10 bg-slate-950 border border-slate-800 rounded-xl px-3 text-slate-200 font-mono focus:outline-none focus:border-rose-500"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="space-y-1">
+                  <label className="text-slate-400 font-semibold">Expense Date</label>
+                  <input
+                    type="date"
+                    required
+                    value={newExpenseDate}
+                    onChange={e => setNewExpenseDate(e.target.value)}
+                    className="w-full h-10 bg-slate-950 border border-slate-800 rounded-xl px-3 text-slate-200 focus:outline-none focus:border-rose-500"
+                  />
+                </div>
+
+                <div className="space-y-1 sm:col-span-2">
+                  <label className="text-slate-400 font-semibold">Internal Notes (Optional)</label>
+                  <input
+                    type="text"
+                    value={newExpenseNotes}
+                    onChange={e => setNewExpenseNotes(e.target.value)}
+                    placeholder="e.g. Invoice #2026-09 via CBE transfer"
+                    className="w-full h-10 bg-slate-950 border border-slate-800 rounded-xl px-3 text-slate-200 focus:outline-none focus:border-rose-500"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end pt-2">
+                <button
+                  type="submit"
+                  disabled={isSubmittingExpense}
+                  className="px-6 py-2.5 bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-500 hover:to-pink-500 text-white font-bold text-xs rounded-xl shadow-lg shadow-rose-600/30 flex items-center gap-2 transition-all disabled:opacity-50"
+                >
+                  <PlusCircle className="w-4 h-4" />
+                  {isSubmittingExpense ? 'Saving...' : 'Record Expense'}
+                </button>
+              </div>
+            </form>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs font-mono"><div className="p-4 bg-slate-900/70 border border-slate-800 rounded-2xl"><div className="text-slate-500">Active games</div><div className="text-cyan-300 text-2xl font-black">{platformAnalytics?.competitions.active || 0}</div><div className="text-[10px] text-slate-600">of {platformAnalytics?.competitions.total || 0} total</div></div><div className="p-4 bg-slate-900/70 border border-slate-800 rounded-2xl"><div className="text-slate-500">Completed games</div><div className="text-emerald-300 text-2xl font-black">{platformAnalytics?.competitions.completed || 0}</div><div className="text-[10px] text-slate-600">resolved competitions</div></div><div className="p-4 bg-slate-900/70 border border-slate-800 rounded-2xl"><div className="text-slate-500">Approved products</div><div className="text-purple-300 text-2xl font-black">{platformAnalytics?.products.approved || 0}</div><div className="text-[10px] text-slate-600">available to sellers</div></div><div className="p-4 bg-slate-900/70 border border-slate-800 rounded-2xl"><div className="text-slate-500">Pending moderation</div><div className="text-rose-300 text-2xl font-black">{platformAnalytics?.moderation.pendingReports || 0}</div><div className="text-[10px] text-slate-600">reports requiring action</div></div></div>
+          {/* Expenses List Table */}
+          <div className="glass-card overflow-hidden border border-slate-800 rounded-3xl">
+            <div className="p-4 border-b border-slate-800 flex items-center justify-between">
+              <h4 className="font-bold text-sm text-slate-200 flex items-center gap-2">
+                <Receipt className="w-4 h-4 text-rose-400" />
+                Recorded Expenses Ledger ({expenses.length})
+              </h4>
+              <span className="text-[11px] font-mono text-slate-400">
+                Period: {analyticsStartDate} to {analyticsEndDate}
+              </span>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-900/80 text-slate-400 uppercase font-mono border-b border-slate-800">
+                  <tr>
+                    <th className="p-3">Title / Description</th>
+                    <th className="p-3">Category</th>
+                    <th className="p-3">Date</th>
+                    <th className="p-3">Amount</th>
+                    <th className="p-3">Notes</th>
+                    <th className="p-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/60 font-mono">
+                  {expenses.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="p-8 text-center text-slate-500 font-sans">
+                        No expenses logged for this reporting period. Use the form above to add an expense.
+                      </td>
+                    </tr>
+                  ) : (
+                    expenses.map(e => (
+                      <tr key={e.id} className="hover:bg-slate-900/40 transition-colors">
+                        <td className="p-3 font-sans font-bold text-slate-100">
+                          {e.title}
+                        </td>
+                        <td className="p-3">
+                          <span className="px-2 py-0.5 rounded-lg bg-rose-950/80 text-rose-300 border border-rose-500/30 text-[10px] font-bold">
+                            {e.category.replace(/_/g, ' ')}
+                          </span>
+                        </td>
+                        <td className="p-3 text-slate-400 text-[11px]">
+                          {e.expense_date}
+                        </td>
+                        <td className="p-3 font-black text-rose-400">
+                          - {formatEtb(parseFloat(String(e.amount)))}
+                        </td>
+                        <td className="p-3 text-slate-400 text-[11px] font-sans max-w-xs truncate">
+                          {e.notes || '—'}
+                        </td>
+                        <td className="p-3 text-right">
+                          <button
+                            onClick={() => handleDeleteExpense(e.id)}
+                            className="p-1.5 hover:bg-rose-950/60 text-slate-500 hover:text-rose-400 rounded-lg transition-all"
+                            title="Delete Expense"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       )}
 

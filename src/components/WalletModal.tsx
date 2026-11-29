@@ -32,16 +32,34 @@ export const WalletModal: React.FC<WalletModalProps> = ({
   const [successMsg, setSuccessMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
+  // Centered Alert & Confirmation Popups
+  const [resultPopup, setResultPopup] = useState<{
+    type: 'deposit_success' | 'deposit_failed' | 'withdraw_success' | 'withdraw_failed';
+    title: string;
+    message: string;
+    amount?: number;
+    txId?: string;
+    method?: string;
+  } | null>(null);
+
   const handleDepositSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!txId.trim()) {
-      setErrorMsg('Please enter a valid Transaction ID / Reference Number.');
+      setResultPopup({
+        type: 'deposit_failed',
+        title: 'Missing Reference ID ⚠️',
+        message: 'Please enter a valid Transaction ID / Reference Number from your bank receipt.'
+      });
       return;
     }
 
     const parsedAmount = parseFloat(amount);
     if (!parsedAmount || parsedAmount <= 0) {
-      setErrorMsg('Please enter a valid deposit amount greater than 0.');
+      setResultPopup({
+        type: 'deposit_failed',
+        title: 'Invalid Amount ⚠️',
+        message: 'Please enter a valid deposit amount greater than 0 ETB.'
+      });
       return;
     }
 
@@ -65,27 +83,52 @@ export const WalletModal: React.FC<WalletModalProps> = ({
     if (res.success) {
       setSuccessMsg(res.message);
       setTxId('');
-      setTimeout(() => {
-        onRefreshWallet();
-      }, 1500);
+      setResultPopup({
+        type: 'deposit_success',
+        title: 'Deposit Successful! 🎉',
+        message: res.message || 'Your deposit has been automatically verified and credited to your wallet balance!',
+        amount: parsedAmount,
+        txId: txId.trim(),
+        method: paymentMethodLabel
+      });
+      onRefreshWallet();
     } else {
       setErrorMsg(res.message);
+      setResultPopup({
+        type: 'deposit_failed',
+        title: 'Deposit Verification Failed ⚠️',
+        message: res.message || 'Payment verification failed for the selected bank. If this is unexpected, please contact support.',
+        amount: parsedAmount,
+        txId: txId.trim()
+      });
     }
   };
 
   const handleWithdrawSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!wdAccount.trim()) {
-      setErrorMsg('Please enter account or phone number.');
+      setResultPopup({
+        type: 'withdraw_failed',
+        title: 'Missing Account Number ⚠️',
+        message: 'Please enter your account number or phone number for the withdrawal payout.'
+      });
       return;
     }
     const amt = parseFloat(wdAmount) || 0;
     if (amt < 100) {
-      setErrorMsg('Minimum withdrawal amount is 100 ETB.');
+      setResultPopup({
+        type: 'withdraw_failed',
+        title: 'Minimum Amount Required ⚠️',
+        message: 'Minimum withdrawal amount is 100 ETB.'
+      });
       return;
     }
     if (amt > (wallet.availableBalance ?? wallet.balance)) {
-      setErrorMsg('Insufficient available balance for this withdrawal.');
+      setResultPopup({
+        type: 'withdraw_failed',
+        title: 'Insufficient Balance ⚠️',
+        message: `Insufficient available balance. You requested ${amt} ETB, but your available balance is ${(wallet.availableBalance ?? wallet.balance).toLocaleString()} ETB.`
+      });
       return;
     }
 
@@ -103,13 +146,23 @@ export const WalletModal: React.FC<WalletModalProps> = ({
 
     if (res.success) {
       setSuccessMsg(res.message);
+      setResultPopup({
+        type: 'withdraw_success',
+        title: 'Withdrawal Submitted! 💸',
+        message: res.message || `Your withdrawal request of ${amt} ETB has been submitted successfully and funds are reserved.`,
+        amount: amt,
+        method: wdMethod
+      });
       setWdAccount('');
       setWdAccountName('');
-      setTimeout(() => {
-        onRefreshWallet();
-      }, 1500);
+      onRefreshWallet();
     } else {
       setErrorMsg(res.message);
+      setResultPopup({
+        type: 'withdraw_failed',
+        title: 'Withdrawal Request Failed ⚠️',
+        message: res.message || 'Failed to submit withdrawal request. Please check your account details and try again.'
+      });
     }
   };
 
@@ -187,27 +240,62 @@ export const WalletModal: React.FC<WalletModalProps> = ({
               {wallet.transactions.length === 0 ? (
                 <div className="p-8 text-center text-xs text-slate-500">No transactions recorded yet.</div>
               ) : (
-                wallet.transactions.map((tx) => (
-                  <div
-                    key={tx.id}
-                    className="p-3 bg-slate-900/70 rounded-xl border border-slate-800/80 flex items-center justify-between text-xs"
-                  >
-                    <div className="space-y-0.5">
-                      <div className="font-bold text-slate-200 flex items-center gap-2">
-                        {tx.note || tx.transactionType}
-                        {tx.status && tx.status !== 'COMPLETED' && (
-                          <span className="text-[10px] px-2 py-0.5 rounded bg-amber-950 text-amber-300 font-mono">
-                            {tx.status}
-                          </span>
-                        )}
+                wallet.transactions.map((tx) => {
+                  const isRejected = tx.status === 'REJECTED' || tx.status === 'CANCELLED';
+                  const isCompleted = tx.status === 'COMPLETED';
+                  const isPending = tx.status === 'PENDING';
+
+                  return (
+                    <div
+                      key={tx.id}
+                      className={`p-3 rounded-xl border text-xs space-y-2 transition-all ${
+                        isRejected
+                          ? 'bg-rose-950/20 border-rose-500/30'
+                          : isPending
+                          ? 'bg-amber-950/20 border-amber-500/30'
+                          : 'bg-slate-900/70 border-slate-800/80'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="space-y-0.5">
+                          <div className="font-bold text-slate-200 flex items-center gap-2 flex-wrap">
+                            <span>{tx.note || tx.transactionType}</span>
+                            {isCompleted && (
+                              <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-950/90 text-emerald-300 border border-emerald-500/40 font-mono font-bold">
+                                ✓ Approved
+                              </span>
+                            )}
+                            {isRejected && (
+                              <span className="text-[10px] px-2 py-0.5 rounded bg-rose-950/90 text-rose-300 border border-rose-500/40 font-mono font-bold">
+                                ✕ Rejected
+                              </span>
+                            )}
+                            {isPending && (
+                              <span className="text-[10px] px-2 py-0.5 rounded bg-amber-950/90 text-amber-300 border border-amber-500/40 font-mono font-bold">
+                                ⏳ Pending Approval
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[10px] text-slate-500 font-mono">
+                            Ref: {tx.referenceId || 'N/A'} • {new Date(tx.createdAt).toLocaleDateString()}
+                          </div>
+                        </div>
+
+                        <span className={`font-mono font-bold text-sm shrink-0 ${tx.amount > 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                          {tx.amount > 0 ? `+${tx.amount}` : tx.amount} ETB
+                        </span>
                       </div>
-                      <div className="text-[10px] text-slate-500 font-mono">Ref: {tx.referenceId || 'N/A'} • {new Date(tx.createdAt).toLocaleDateString()}</div>
+
+                      {/* Display Rejection Reason if Rejected */}
+                      {isRejected && (tx.rejectionReason || (tx.note && tx.note.toLowerCase().includes('reject'))) && (
+                        <div className="p-2 bg-rose-950/60 border border-rose-500/40 rounded-lg text-[11px] text-rose-200 font-sans flex items-start gap-1.5 leading-relaxed">
+                          <span className="text-rose-400 font-bold shrink-0">Reason:</span>
+                          <span>{tx.rejectionReason || tx.note}</span>
+                        </div>
+                      )}
                     </div>
-                    <span className={`font-mono font-bold text-sm ${tx.amount > 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                      {tx.amount > 0 ? `+${tx.amount}` : tx.amount} ETB
-                    </span>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           </div>
@@ -231,7 +319,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({
                 <div className="pt-2 flex items-center justify-between border-t border-rose-900/50 text-[11px]">
                   <span className="text-rose-300 font-sans">Need help verifying your deposit?</span>
                   <a
-                    href="https://t.me/AddisGigs1"
+                    href="https://t.me/bingo0testbot"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white font-bold rounded-lg transition-all shadow"
@@ -239,7 +327,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({
                     <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
                       <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z" />
                     </svg>
-                    <span>Contact Support @AddisGigs1</span>
+                    <span>Contact Support @bingo0testbot</span>
                   </a>
                 </div>
               </div>
@@ -326,7 +414,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({
               <div className="flex items-center justify-between text-xs">
                 <span className="font-bold text-slate-200 font-sans">Official Platform Deposit Accounts:</span>
                 <a
-                  href="https://t.me/AddisGigs1"
+                  href="https://t.me/bingo0testbot"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 text-[11px] text-cyan-400 hover:text-cyan-300 font-mono hover:underline"
@@ -334,7 +422,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({
                   <svg className="w-3 h-3 fill-current" viewBox="0 0 24 24">
                     <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z" />
                   </svg>
-                  <span>Telegram: @AddisGigs1</span>
+                  <span>Telegram: @bingo0testbot</span>
                 </a>
               </div>
               
@@ -455,6 +543,99 @@ export const WalletModal: React.FC<WalletModalProps> = ({
         )}
 
       </div>
+
+      {/* Centered Result & Support Popup Modal */}
+      {resultPopup && (
+        <div
+          className="fixed inset-0 z-[100000] flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-fadeIn"
+          onClick={(e) => { if (e.target === e.currentTarget) setResultPopup(null); }}
+        >
+          <div className="bg-slate-900 border border-slate-700/90 rounded-3xl p-6 max-w-sm w-full space-y-5 shadow-2xl text-center relative animate-scaleUp">
+            
+            {/* Status Icon */}
+            <div className="mx-auto flex items-center justify-center">
+              {resultPopup.type.includes('success') ? (
+                <div className="w-16 h-16 rounded-full bg-emerald-950/80 border-2 border-emerald-500/50 flex items-center justify-center text-emerald-400 text-3xl shadow-lg shadow-emerald-500/20">
+                  ✓
+                </div>
+              ) : (
+                <div className="w-16 h-16 rounded-full bg-rose-950/80 border-2 border-rose-500/50 flex items-center justify-center text-rose-400 text-3xl shadow-lg shadow-rose-500/20">
+                  ⚠️
+                </div>
+              )}
+            </div>
+
+            {/* Title & Message */}
+            <div className="space-y-2">
+              <h3 className={`text-lg font-black ${resultPopup.type.includes('success') ? 'text-emerald-300' : 'text-rose-300'}`}>
+                {resultPopup.title}
+              </h3>
+              <p className="text-xs text-slate-300 leading-relaxed font-sans">
+                {resultPopup.message}
+              </p>
+            </div>
+
+            {/* Details card */}
+            {(resultPopup.amount || resultPopup.txId || resultPopup.method) && (
+              <div className="p-3 bg-slate-950/80 rounded-2xl border border-slate-800 text-xs font-mono space-y-1.5 text-left">
+                {resultPopup.amount && (
+                  <div className="flex justify-between text-slate-300">
+                    <span className="text-slate-500">Amount:</span>
+                    <strong className="text-emerald-400">{resultPopup.amount.toLocaleString()} ETB</strong>
+                  </div>
+                )}
+                {resultPopup.method && (
+                  <div className="flex justify-between text-slate-300">
+                    <span className="text-slate-500">Method:</span>
+                    <strong className="text-slate-200">{resultPopup.method}</strong>
+                  </div>
+                )}
+                {resultPopup.txId && (
+                  <div className="flex justify-between text-slate-300">
+                    <span className="text-slate-500">Reference:</span>
+                    <strong className="text-cyan-400 truncate max-w-[170px]">{resultPopup.txId}</strong>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Action Buttons */}
+            <div className="space-y-2 pt-1">
+              {resultPopup.type.includes('failed') && (
+                <a
+                  href="https://t.me/bingo0testbot"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full py-3 px-4 bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs rounded-xl shadow-lg shadow-cyan-600/30 flex items-center justify-center gap-2 transition-all block"
+                >
+                  <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z" />
+                  </svg>
+                  <span>Contact Support @bingo0testbot</span>
+                </a>
+              )}
+
+              <button
+                onClick={() => {
+                  const wasSuccess = resultPopup.type.includes('success');
+                  setResultPopup(null);
+                  if (wasSuccess) {
+                    setActiveTab('balance');
+                  }
+                }}
+                className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold transition-all ${
+                  resultPopup.type.includes('success')
+                    ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/30'
+                    : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
+                }`}
+              >
+                {resultPopup.type.includes('success') ? 'View in Ledger' : 'Dismiss'}
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
     </div>
   );
 

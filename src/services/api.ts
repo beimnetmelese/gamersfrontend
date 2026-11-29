@@ -3,7 +3,8 @@ import type {
   GameStatisticsData, User, UserStats, Favorite, Notification,
   PaymentSubmission, WithdrawalRequest, UserAdminRecord, HistoryRecord,
   ProductDelivery, SellerRating, Report, PlatformSetting, SellerStats,
-  AdminPlatformAnalytics, Seller, AdminUserDetails, UserBadgeData
+  AdminPlatformAnalytics, Seller, AdminUserDetails, UserBadgeData,
+  PlatformExpense
 } from '../types';
 
 const RAW_API_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api').toString().trim();
@@ -405,7 +406,10 @@ export const fetchMyGamesAPI = async (statusFilter: string = 'ALL'): Promise<Gam
   return [];
 };
 
-export const joinGameAPI = async (gameId: number, selectionData: Record<string, any>): Promise<{ success: boolean; message: string }> => {
+export const joinGameAPI = async (
+  gameId: number,
+  selectionData: Record<string, any>
+): Promise<{ success: boolean; message: string; remaining_balance?: number; wallet?: any }> => {
   try {
     const res = await fetch(`${API_BASE_URL}/games/${gameId}/join_game/`, {
       method: 'POST',
@@ -414,8 +418,16 @@ export const joinGameAPI = async (gameId: number, selectionData: Record<string, 
     });
     const data = await res.json();
     if (res.ok) {
+      if (typeof data.remaining_balance === 'number') {
+        localStorage.setItem('allin_wallet_balance', data.remaining_balance.toString());
+      }
       window.dispatchEvent(new Event('allin_wallet_updated'));
-      return { success: true, message: data.message || "Joined game successfully!" };
+      return {
+        success: true,
+        message: data.message || "Joined game successfully!",
+        remaining_balance: data.remaining_balance,
+        wallet: data.wallet
+      };
     }
     return { success: false, message: data.error || 'Failed to join game.' };
   } catch (err) {
@@ -577,7 +589,9 @@ export const fetchWallet = async (): Promise<Wallet> => {
           amount: parseFloat(t.amount),
           referenceId: t.reference_id || t.referenceId,
           note: t.note,
-          createdAt: t.created_at || t.createdAt
+          createdAt: t.created_at || t.createdAt,
+          rejectionReason: t.rejection_reason || t.rejectionReason,
+          withdrawalStatus: t.withdrawal_status || t.withdrawalStatus
         }))
       };
     }
@@ -1599,9 +1613,10 @@ export const unbanUserAPI = async (userId: number): Promise<{ success: boolean; 
   }
 };
 
-export const fetchAdminPlatformAnalyticsAPI = async (startDate?: string, endDate?: string): Promise<AdminPlatformAnalytics | null> => {
+export const fetchAdminPlatformAnalyticsAPI = async (startDate?: string, endDate?: string, period?: string): Promise<AdminPlatformAnalytics | null> => {
   try {
     const params = new URLSearchParams();
+    if (period) params.set('period', period);
     if (startDate) params.set('start_date', startDate);
     if (endDate) params.set('end_date', endDate);
     const query = params.toString();
@@ -1615,6 +1630,8 @@ export const fetchAdminPlatformAnalyticsAPI = async (startDate?: string, endDate
           total: d.users?.total || 0,
           active: d.users?.active || 0,
           active30d: d.users?.active_30d || 0,
+          dailyActiveUsers: d.users?.daily_active_users || 0,
+          dailyGamePlayers: d.users?.daily_game_players || 0,
           banned: d.users?.banned || 0,
           verifiedSellers: d.users?.verified_sellers || 0,
           pendingSellers: d.users?.pending_sellers || 0,
@@ -1647,6 +1664,8 @@ export const fetchAdminPlatformAnalyticsAPI = async (startDate?: string, endDate
           rejectedWithdrawalsCount: d.financials?.rejected_withdrawals_count || 0,
           platformVolumeEtb: d.financials?.platform_volume_etb || 0,
           grossRevenueEtb: d.financials?.gross_revenue_etb || 0,
+          totalExpensesEtb: d.financials?.total_expenses_etb || 0,
+          netRevenueEtb: d.financials?.net_revenue_etb || 0,
           refundsEtb: d.financials?.refunds_etb || 0,
           commissionPercent: d.financials?.commission_percent || 0,
           commissionEtb: d.financials?.commission_etb || 0,
@@ -1690,6 +1709,61 @@ export const fetchAdminPlatformAnalyticsAPI = async (startDate?: string, endDate
     }
   } catch (e) {}
   return null;
+};
+
+export const fetchExpensesAPI = async (startDate?: string, endDate?: string): Promise<PlatformExpense[]> => {
+  try {
+    const params = new URLSearchParams();
+    if (startDate) params.set('start_date', startDate);
+    if (endDate) params.set('end_date', endDate);
+    const query = params.toString();
+    const res = await fetch(`${API_BASE_URL}/expenses/${query ? `?${query}` : ''}`, {
+      headers: getAuthHeaders()
+    });
+    if (res.ok) {
+      const data = await res.json();
+      return Array.isArray(data) ? data : (data.results || []);
+    }
+  } catch (err) {}
+  return [];
+};
+
+export const createExpenseAPI = async (payload: {
+  title: string;
+  category: string;
+  amount: number;
+  expense_date: string;
+  notes?: string;
+}): Promise<{ success: boolean; message: string; expense?: PlatformExpense }> => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/expenses/`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (res.ok) {
+      return { success: true, message: 'Expense recorded successfully!', expense: data };
+    }
+    return { success: false, message: data.error || 'Failed to record expense.' };
+  } catch (err) {
+    return { success: false, message: 'Network error recording expense.' };
+  }
+};
+
+export const deleteExpenseAPI = async (id: number): Promise<{ success: boolean; message: string }> => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/expenses/${id}/`, {
+      method: 'DELETE',
+      headers: getAuthHeaders()
+    });
+    if (res.ok || res.status === 204) {
+      return { success: true, message: 'Expense deleted successfully.' };
+    }
+    return { success: false, message: 'Failed to delete expense.' };
+  } catch (err) {
+    return { success: false, message: 'Network error deleting expense.' };
+  }
 };
 
 

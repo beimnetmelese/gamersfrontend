@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import type { Role, Game, Wallet, User } from './types';
-import { fetchGames, fetchWallet, resolveGameAPI, createGameAPI, updateGameAPI, deductWalletBalance, logoutUserAPI, fetchUserProfileAPI, telegramAuthAPI, API_BASE_URL } from './services/api';
+import { fetchGames, fetchWallet, resolveGameAPI, createGameAPI, updateGameAPI, logoutUserAPI, fetchUserProfileAPI, telegramAuthAPI, API_BASE_URL } from './services/api';
 import { initTelegramSDK, getTelegramAuthPayload, type TelegramAuthPayload } from './services/telegramService';
 import { Trophy, AlertTriangle, Home, Search, Plus, ShieldAlert, User as UserIcon } from 'lucide-react';
 import { Navbar } from './components/Navbar';
@@ -320,9 +320,15 @@ export function App() {
             }}
             walletBalance={wallet.availableBalance ?? wallet.balance}
             onRefreshWallet={loadInitialData}
-            onDeductWallet={(fee) => {
-              const newBal = deductWalletBalance(fee);
-              setWallet(prev => ({ ...prev, balance: newBal, availableBalance: Math.max(0, newBal - prev.reservedBalance) }));
+            onDeductWallet={(fee, overrideBal) => {
+              const currentAvail = wallet.availableBalance ?? wallet.balance;
+              const newBal = typeof overrideBal === 'number' ? overrideBal : Math.max(0, currentAvail - fee);
+              localStorage.setItem('allin_wallet_balance', newBal.toString());
+              setWallet(prev => ({
+                ...prev,
+                balance: newBal + (prev.reservedBalance || 0),
+                availableBalance: newBal
+              }));
               return newBal;
             }}
             onOpenWallet={() => setIsWalletOpen(true)}
