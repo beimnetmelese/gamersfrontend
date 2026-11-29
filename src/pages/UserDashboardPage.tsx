@@ -25,14 +25,22 @@ interface UserDashboardProps {
   wallet: Wallet;
   onOpenWallet: () => void;
   sellerApplicationRequest?: number;
+  initialTab?: 'profile' | 'my_games' | 'wallet' | 'badges' | 'favorites' | 'notifications' | 'settings';
 }
 
 export const UserDashboardPage: React.FC<UserDashboardProps> = ({
   wallet,
   onOpenWallet,
   sellerApplicationRequest = 0,
+  initialTab = 'profile',
 }) => {
-  const [activeTab, setActiveTab] = useState<'profile' | 'my_games' | 'wallet' | 'badges' | 'favorites' | 'notifications' | 'settings'>('profile');
+  const [activeTab, setActiveTab] = useState<'profile' | 'my_games' | 'wallet' | 'badges' | 'favorites' | 'notifications' | 'settings'>(initialTab);
+
+  React.useEffect(() => {
+    if (initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [initialTab]);
 
   // User Profile state
   const [userProfile, setUserProfile] = useState<User | null>(() => {

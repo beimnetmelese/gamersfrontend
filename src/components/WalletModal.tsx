@@ -333,7 +333,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({
                 <div className="pt-2 flex items-center justify-between border-t border-rose-900/50 text-[11px]">
                   <span className="text-rose-300 font-sans">Need help verifying your deposit?</span>
                   <a
-                    href="https://t.me/bingo0testbot"
+                    href="https://t.me/AddisGigs1"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white font-bold rounded-lg transition-all shadow"
@@ -341,7 +341,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({
                     <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
                       <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z" />
                     </svg>
-                    <span>Contact Support @bingo0testbot</span>
+                    <span>Contact Support @AddisGigs1</span>
                   </a>
                 </div>
               </div>
@@ -366,9 +366,10 @@ export const WalletModal: React.FC<WalletModalProps> = ({
                   <div className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${bankChoice === 'cbe' ? 'border-purple-400 bg-purple-500' : 'border-slate-600'}`}>
                     {bankChoice === 'cbe' && <div className="w-1.5 h-1.5 bg-white rounded-full" />}
                   </div>
-                  <div>
+                  <div className="space-y-0.5">
                     <div className="font-bold text-xs text-slate-100">Commercial Bank of Ethiopia (CBE)</div>
                     <div className="text-[11px] font-mono text-purple-300 font-semibold">Acc: {paymentAccounts.cbe.accountNumber}</div>
+                    <div className="text-[10px] text-slate-300">Name: <strong className="text-white font-sans">{paymentAccounts.cbe.accountName}</strong></div>
                   </div>
                 </button>
 
@@ -384,9 +385,10 @@ export const WalletModal: React.FC<WalletModalProps> = ({
                   <div className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${bankChoice === 'telebirr' ? 'border-cyan-400 bg-cyan-500' : 'border-slate-600'}`}>
                     {bankChoice === 'telebirr' && <div className="w-1.5 h-1.5 bg-white rounded-full" />}
                   </div>
-                  <div>
+                  <div className="space-y-0.5">
                     <div className="font-bold text-xs text-slate-100">Telebirr Mobile Money</div>
                     <div className="text-[11px] font-mono text-cyan-300 font-semibold">Acc: {paymentAccounts.telebirr.accountNumber}</div>
+                    <div className="text-[10px] text-slate-300">Name: <strong className="text-white font-sans">{paymentAccounts.telebirr.accountName}</strong></div>
                   </div>
                 </button>
               </div>
@@ -428,7 +430,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({
               <div className="flex items-center justify-between text-xs">
                 <span className="font-bold text-slate-200 font-sans">Official Platform Deposit Accounts:</span>
                 <a
-                  href="https://t.me/bingo0testbot"
+                  href="https://t.me/AddisGigs1"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 text-[11px] text-cyan-400 hover:text-cyan-300 font-mono hover:underline"
@@ -436,7 +438,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({
                   <svg className="w-3 h-3 fill-current" viewBox="0 0 24 24">
                     <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z" />
                   </svg>
-                  <span>Telegram: @bingo0testbot</span>
+                  <span>Telegram: @AddisGigs1</span>
                 </a>
               </div>
               
@@ -618,7 +620,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({
             <div className="space-y-2 pt-1">
               {resultPopup.type.includes('failed') && (
                 <a
-                  href="https://t.me/bingo0testbot"
+                  href="https://t.me/AddisGigs1"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full py-3 px-4 bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs rounded-xl shadow-lg shadow-cyan-600/30 flex items-center justify-center gap-2 transition-all block"
@@ -626,7 +628,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({
                   <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
                     <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z" />
                   </svg>
-                  <span>Contact Support @bingo0testbot</span>
+                  <span>Contact Support @AddisGigs1</span>
                 </a>
               )}
 

@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
-import type { Role, Game, Wallet, User, UserBadge } from './types';
-import { fetchGames, fetchWallet, resolveGameAPI, createGameAPI, updateGameAPI, logoutUserAPI, fetchUserProfileAPI, telegramAuthAPI, fetchUserBadgesAPI, API_BASE_URL } from './services/api';
+import type { Role, Game, Wallet, User, UserBadge, Notification } from './types';
+import { fetchGames, fetchWallet, resolveGameAPI, createGameAPI, updateGameAPI, logoutUserAPI, fetchUserProfileAPI, telegramAuthAPI, fetchUserBadgesAPI, fetchNotificationsAPI, markAllNotificationsReadAPI, markNotificationReadAPI, API_BASE_URL } from './services/api';
 import { initTelegramSDK, getTelegramAuthPayload, type TelegramAuthPayload } from './services/telegramService';
-import { Trophy, AlertTriangle, Home, Search, Plus, ShieldAlert, User as UserIcon, Award } from 'lucide-react';
+import { Trophy, AlertTriangle, Home, Search, Plus, ShieldAlert, User as UserIcon, Award, Gamepad2 } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { WalletModal } from './components/WalletModal';
+import { NotificationModal } from './components/NotificationModal';
 import { HomePage } from './pages/HomePage';
 import { ExplorePage } from './pages/ExplorePage';
 import { CategoryPage } from './pages/CategoryPage';
@@ -31,6 +32,10 @@ export function App() {
   const [isWalletOpen, setIsWalletOpen] = useState(false);
   const [sellerApplicationRequest, setSellerApplicationRequest] = useState(0);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  // Live Notifications State
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [isNotificationOpen, setIsNotificationOpen] = useState(false);
 
   // Badge Unlock Celebration Modal State
   const [unlockedBadgeModal, setUnlockedBadgeModal] = useState<UserBadge | null>(null);
@@ -98,6 +103,7 @@ export function App() {
         const loadedWallet = await fetchWallet();
         setWallet(loadedWallet);
         await checkNewBadges();
+        fetchNotificationsAPI().then(notifs => setNotifications(notifs)).catch(() => {});
       }
     } catch (e) {
       console.warn('Failed to refresh data:', e);
@@ -144,10 +150,35 @@ export function App() {
     };
     window.addEventListener('allin_wallet_updated', handleWalletUpdate);
 
+    const notifTimer = setInterval(() => {
+      const token = localStorage.getItem('allin_auth_token');
+      if (token) {
+        fetchNotificationsAPI().then(notifs => setNotifications(notifs)).catch(() => {});
+      }
+    }, 25000);
+
     return () => {
       window.removeEventListener('allin_wallet_updated', handleWalletUpdate);
+      clearInterval(notifTimer);
     };
   }, []);
+
+  const handleOpenNotifications = () => {
+    setIsNotificationOpen(true);
+    // When opened, clear the unread badge immediately and mark read
+    markAllNotificationsReadAPI().catch(() => {});
+    setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+  };
+
+  const handleMarkAllNotifsRead = async () => {
+    await markAllNotificationsReadAPI();
+    setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+  };
+
+  const handleMarkNotifRead = async (id: number) => {
+    await markNotificationReadAPI(id);
+    setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n));
+  };
 
   const triggerToast = (msg: string) => {
     setToastMsg(msg);
@@ -308,6 +339,8 @@ export function App() {
           setActiveTab(tab);
           if (tab !== 'detail') setSelectedGame(null);
         }}
+        unreadNotificationsCount={notifications.filter(n => !n.isRead).length}
+        onOpenNotifications={handleOpenNotifications}
       />
 
       {/* Toast Notification Popup Banner */}
@@ -371,11 +404,12 @@ export function App() {
           />
         )}
 
-        {activeTab === 'dashboard' && (
+        {(activeTab === 'dashboard' || activeTab === 'my_games') && (
           <UserDashboardPage
             wallet={wallet}
             onOpenWallet={() => setIsWalletOpen(true)}
             sellerApplicationRequest={sellerApplicationRequest}
+            initialTab={activeTab === 'my_games' ? 'my_games' : 'profile'}
           />
         )}
 
@@ -423,6 +457,13 @@ export function App() {
           <span>Explore</span>
         </button>
         <button
+          onClick={() => { setActiveTab('my_games'); setSelectedGame(null); }}
+          className={`flex flex-col items-center gap-1 transition-colors ${activeTab === 'my_games' ? 'text-cyan-400 font-black' : 'text-slate-400'}`}
+        >
+          <Gamepad2 className="w-4 h-4" />
+          <span>My Games</span>
+        </button>
+        <button
           onClick={() => { setActiveTab('badges'); setSelectedGame(null); }}
           className={`flex flex-col items-center gap-1 transition-colors ${activeTab === 'badges' ? 'text-amber-400 font-black' : 'text-slate-400'}`}
         >
@@ -459,6 +500,15 @@ export function App() {
           <span>Account</span>
         </button>
       </nav>
+
+      {/* Global Notifications Modal */}
+      <NotificationModal
+        isOpen={isNotificationOpen}
+        onClose={() => setIsNotificationOpen(false)}
+        notifications={notifications}
+        onMarkAllRead={handleMarkAllNotifsRead}
+        onMarkRead={handleMarkNotifRead}
+      />
 
       {/* Global Wallet Modal */}
       {isWalletOpen && (
