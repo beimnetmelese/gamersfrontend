@@ -1554,6 +1554,11 @@ export interface PaymentAccountsConfig {
     accountNumber: string;
     accountName: string;
   };
+  limits?: {
+    minDeposit: number;
+    minWithdrawal: number;
+    maxWithdrawal: number;
+  };
 }
 
 export const fetchPaymentAccountsAPI = async (): Promise<PaymentAccountsConfig> => {
@@ -1571,13 +1576,19 @@ export const fetchPaymentAccountsAPI = async (): Promise<PaymentAccountsConfig> 
         telebirr: {
           accountNumber: data.telebirr?.account_number || '+251963659350',
           accountName: data.telebirr?.account_name || 'Beiment Melese'
+        },
+        limits: {
+          minDeposit: data.limits?.min_deposit ?? 20,
+          minWithdrawal: data.limits?.min_withdrawal ?? 100,
+          maxWithdrawal: data.limits?.max_withdrawal ?? 50000,
         }
       };
     }
   } catch (e) {}
   return {
     cbe: { accountNumber: '1000723053718', accountName: 'Beiment Melese' },
-    telebirr: { accountNumber: '+251963659350', accountName: 'Beiment Melese' }
+    telebirr: { accountNumber: '+251963659350', accountName: 'Beiment Melese' },
+    limits: { minDeposit: 20, minWithdrawal: 100, maxWithdrawal: 50000 }
   };
 };
 

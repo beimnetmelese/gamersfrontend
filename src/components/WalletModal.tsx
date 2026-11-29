@@ -66,11 +66,12 @@ export const WalletModal: React.FC<WalletModalProps> = ({
     }
 
     const parsedAmount = parseFloat(amount);
-    if (!parsedAmount || parsedAmount <= 0) {
+    const minDeposit = paymentAccounts?.limits?.minDeposit ?? 20;
+    if (!parsedAmount || parsedAmount < minDeposit) {
       setResultPopup({
         type: 'deposit_failed',
-        title: 'Invalid Amount ⚠️',
-        message: 'Please enter a valid deposit amount greater than 0 ETB.'
+        title: 'Minimum Amount Required ⚠️',
+        message: `Minimum deposit amount is ${minDeposit} ETB.`
       });
       return;
     }
@@ -127,11 +128,12 @@ export const WalletModal: React.FC<WalletModalProps> = ({
       return;
     }
     const amt = parseFloat(wdAmount) || 0;
-    if (amt < 100) {
+    const minWithdrawal = paymentAccounts?.limits?.minWithdrawal ?? 100;
+    if (amt < minWithdrawal) {
       setResultPopup({
         type: 'withdraw_failed',
         title: 'Minimum Amount Required ⚠️',
-        message: 'Minimum withdrawal amount is 100 ETB.'
+        message: `Minimum withdrawal amount is ${minWithdrawal} ETB.`
       });
       return;
     }
@@ -506,8 +508,9 @@ export const WalletModal: React.FC<WalletModalProps> = ({
                 <label className="text-slate-400 font-semibold">Amount to Withdraw (ETB):</label>
                 <input
                   type="number"
-                  min="100"
+                  min={paymentAccounts?.limits?.minWithdrawal ?? 100}
                   max={wallet.availableBalance ?? wallet.balance}
+                  placeholder={`Min ${paymentAccounts?.limits?.minWithdrawal ?? 100} ETB`}
                   value={wdAmount}
                   onChange={(e) => setWdAmount(e.target.value)}
                   className="w-full h-10 bg-slate-900 border border-slate-700 rounded-lg px-3 text-slate-200 focus:outline-none focus:border-cyan-500 font-mono"
