@@ -11,6 +11,7 @@ import { SecretNumberInput } from '../components/GameEngines/SecretNumberInput';
 import { PrecisionTimerWidget } from '../components/GameEngines/PrecisionTimerWidget';
 import { CountdownTimer } from '../components/CountdownTimer';
 import { GameRulesModal } from '../components/GameRulesModal';
+import { GameInstructionsGuide } from '../components/GameInstructionsGuide';
 import { ProductModal } from '../components/ProductModal';
 import { InsufficientFundsModal } from '../components/InsufficientFundsModal';
 import { EntrySuccessModal } from '../components/EntrySuccessModal';
@@ -505,12 +506,37 @@ export const GameDetailPage: React.FC<GameDetailPageProps> = ({
                 </div>
               </div>
 
+              {/* Rules at a Glance */}
+              <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-2xl space-y-2.5 text-xs">
+                <div className="font-extrabold text-white flex items-center gap-1.5 text-xs uppercase tracking-wider font-mono">
+                  <ShieldCheck className="w-4 h-4 text-cyan-400" /> Rules & Guarantees
+                </div>
+                <div className="space-y-2 text-[11px] text-slate-300 font-sans">
+                  <div className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0" />
+                    <span><strong>Engine:</strong> {game.gameType.replace(/_/g, ' ')} rules apply</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-purple-400 shrink-0" />
+                    <span><strong>Tie-Breaker:</strong> Earliest bidder wins any tie</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+                    <span><strong>Delivery:</strong> Verified seller phone delivery</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
+                    <span><strong>Refunds:</strong> 100% guaranteed wallet refund if cancelled</span>
+                  </div>
+                </div>
+              </div>
+
               <button
                 onClick={() => setShowRulesModal(true)}
                 className="w-full py-3 bg-slate-900 hover:bg-slate-800 border border-slate-700 rounded-2xl text-xs font-bold text-cyan-300 flex items-center justify-center gap-2 transition-all"
               >
                 <ShieldCheck className="w-4 h-4 text-cyan-400" />
-                View Game Rules & Refund Policy
+                View Full Interactive Game Guide
               </button>
             </div>
           </div>
@@ -798,6 +824,9 @@ export const GameDetailPage: React.FC<GameDetailPageProps> = ({
             )}
 
           </div>
+
+          {/* Interactive Game Instructions & Customized Rules Guide */}
+          <GameInstructionsGuide game={game} />
         </div>
 
       </div>
